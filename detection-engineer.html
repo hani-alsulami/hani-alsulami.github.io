@@ -5,85 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23060a10%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%2312525c%22%20stroke-width%3D%223%22%2F%3E%3Ctext%20x%3D%2232%22%20y%3D%2244%22%20text-anchor%3D%22middle%22%20font-family%3D%22ui-monospace%2CSFMono-Regular%2CMenlo%2Cmonospace%22%20font-size%3D%2232%22%20font-weight%3D%22700%22%20fill%3D%22%2335c7d6%22%3EHA%3C%2Ftext%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
 <title>Hani Alsulami — Detection Engineering</title>
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
-  :root{
-    --bg:        #060a10;
-    --bg-panel:  #0b131c;
-    --line:      #1a2733;
-    --text:      #d8e6ee;
-    --text-dim:  #7690a0;
-    --text-faint:#43596a;
-    --amber:     #35c7d6;
-    --amber-dim: #12525c;
-    --red:       #e5484d;
-    --green:     #3ecf8e;
-  }
-  *{ margin:0; padding:0; box-sizing:border-box; }
-  ::selection{ background:var(--amber); color:#060a10; }
-  html{ scroll-behavior:smooth; }
-  body{ background:var(--bg); color:var(--text); font-family:'IBM Plex Sans', sans-serif; line-height:1.6; overflow-x:hidden; }
-  a{ color:inherit; text-decoration:none; }
-  body::before{
-    content:""; position:fixed; inset:0;
-    background:repeating-linear-gradient(to bottom, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
-    pointer-events:none; z-index:9999; opacity:0.5;
-  }
-
-  header{
-    position:fixed; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center;
-    padding:18px 6vw; z-index:100; backdrop-filter: blur(10px); background:rgba(6,10,16,0.72); border-bottom:1px solid var(--line);
-  }
-  header::after{
-    content:""; position:absolute; left:0; right:0; bottom:-1px; height:1px;
-    background:linear-gradient(90deg, transparent, var(--amber-dim) 25%, var(--amber-dim) 75%, transparent); opacity:0.6;
-  }
-  .logo{ display:flex; align-items:center; gap:9px; font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:14.5px; letter-spacing:0.5px; color:var(--amber); }
-  .logo-dot{ width:7px; height:7px; border-radius:50%; background:var(--green); box-shadow:0 0 7px var(--green); animation:blink 2.4s infinite; }
-  @keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.3;} }
-  .logo span.tail{ color:var(--text-dim); }
-  nav ul{ list-style:none; display:flex; gap:34px; }
-  nav a{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--text-dim); letter-spacing:0.5px; transition:color .2s; position:relative; padding-bottom:4px; }
-  nav a::before{ content:"./"; color:var(--text-faint); }
-  nav a::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--amber); transform:scaleX(0); transform-origin:left; transition:transform .25s ease; }
-  nav a:hover{ color:var(--text); }
-  nav a:hover::after{ transform:scaleX(1); }
-  nav a.active{ color:var(--amber); }
-  nav a.active::after{ transform:scaleX(1); }
-
-  .nav-toggle{ display:none; flex-direction:column; justify-content:center; gap:5px; width:32px; height:32px; background:none; border:1px solid var(--line); border-radius:4px; cursor:pointer; }
-  .nav-toggle span{ display:block; width:16px; height:1.5px; margin:0 auto; background:var(--text-dim); transition:transform .25s ease, opacity .2s ease; }
-  .nav-toggle.open span:nth-child(1){ transform:translateY(6.5px) rotate(45deg); }
-  .nav-toggle.open span:nth-child(2){ opacity:0; }
-  .nav-toggle.open span:nth-child(3){ transform:translateY(-6.5px) rotate(-45deg); }
-  .mobile-menu{ position:fixed; top:64px; left:0; right:0; z-index:99; background:rgba(6,10,16,0.97); border-bottom:1px solid var(--line); max-height:0; overflow:hidden; transition:max-height .3s ease; }
-  .mobile-menu ul{ list-style:none; padding:8px 6vw 20px; }
-  .mobile-menu a{ display:block; padding:13px 0; font-family:'IBM Plex Mono', monospace; font-size:14px; color:var(--text-dim); border-bottom:1px solid var(--line); }
-  .mobile-menu a::before{ content:"./"; color:var(--text-faint); }
-  .mobile-menu a.active{ color:var(--amber); }
-  .mobile-menu.open{ max-height:520px; }
-  @media (max-width: 720px){ nav{ display:none; } .nav-toggle{ display:flex; } }
-
-  main{ padding:150px 6vw 60px; max-width:1000px; }
-  .section-tag{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-faint); margin-bottom:14px; letter-spacing:0.5px; }
-  .section-tag .t{ color:var(--amber); }
-  h1{ font-family:'IBM Plex Mono', monospace; font-size:clamp(30px,5vw,52px); font-weight:700; letter-spacing:-0.5px; margin-bottom:20px; }
-  .intro{ color:var(--text-dim); max-width:64ch; margin-bottom:20px; font-size:15px; }
-  .note{
-    font-size:12.5px; color:var(--text-faint); margin-bottom:56px; max-width:64ch;
-    border-left:2px solid var(--amber-dim); padding-left:14px;
-  }
-
   .intro-block{ margin-bottom:56px; }
-
-  .subhead{ font-family:'IBM Plex Mono', monospace; font-size:22px; font-weight:600; margin-bottom:16px; margin-top:70px; }
-
   .mhl-wrap{ margin-bottom:70px; }
   .mhl-searchbox{ position:relative; margin-bottom:10px; }
   .mhl-input{
     width:100%; background:var(--bg-panel); border:1px solid var(--line); border-radius:6px;
-    padding:14px 16px; color:var(--text); font-family:'IBM Plex Mono', monospace; font-size:14px; outline:none;
+    padding:14px 16px; color:var(--text); font-family:'JetBrains Mono', ui-monospace, monospace; font-size:14px; outline:none;
     transition:border-color .2s;
   }
   .mhl-input:focus{ border-color:var(--amber-dim); }
@@ -96,57 +28,56 @@
   .mhl-suggest-item{ padding:10px 14px; cursor:pointer; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
   .mhl-suggest-item:last-child{ border-bottom:none; }
   .mhl-suggest-item:hover, .mhl-suggest-item.active{ background:rgba(53,199,214,0.08); }
-  .mhl-suggest-name{ font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  .mhl-suggest-name{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; }
   .mhl-suggest-alias{ font-size:11px; color:var(--text-faint); }
-  .mhl-suggest-id{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-faint); }
-  .mhl-status{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-faint); margin-bottom:20px; min-height:16px; }
+  .mhl-suggest-id{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10.5px; color:var(--text-faint); }
+  .mhl-status{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:20px; min-height:16px; }
   .mhl-panel{ background:var(--bg-panel); border:1px solid var(--line); border-radius:8px; padding:26px 5vw 26px 26px; }
   .mhl-head{ display:flex; flex-wrap:wrap; align-items:baseline; gap:12px; margin-bottom:6px; }
-  .mhl-head h3{ font-family:'IBM Plex Mono', monospace; font-size:22px; }
-  .mhl-attackid{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--amber); border:1px solid var(--amber-dim); padding:2px 8px; border-radius:3px; }
+  .mhl-head h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:22px; }
+  .mhl-attackid{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--amber); border:1px solid var(--amber-dim); padding:2px 8px; border-radius:3px; }
   .mhl-attackid a:hover{ text-decoration:underline; }
-  .mhl-kind{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
+  .mhl-kind{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
   .mhl-aliases{ font-size:12.5px; color:var(--text-dim); margin-bottom:16px; }
   .mhl-desc{ font-size:13.5px; color:var(--text-dim); max-width:74ch; }
   .mhl-desc a{ color:var(--text); border-bottom:1px dotted var(--text-faint); }
   .mhl-stats{ display:flex; gap:10px; flex-wrap:wrap; margin:20px 0 24px; }
   .mhl-stat{ background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px 16px; min-width:100px; }
-  .mhl-stat b{ display:block; font-family:'IBM Plex Mono', monospace; font-size:20px; color:var(--amber); }
+  .mhl-stat b{ display:block; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:20px; color:var(--amber); }
   .mhl-stat span{ font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; }
-  .mhl-section-label{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; margin:22px 0 10px; }
+  .mhl-section-label{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; margin:22px 0 10px; }
   .mhl-tactics{ display:flex; flex-direction:column; gap:10px; }
   .mhl-tactic-row{ display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap; }
-  .mhl-tactic-name{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; min-width:110px; padding-top:5px; }
-  .mhl-tech-chip{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); border:1px solid var(--line); border-radius:3px; padding:3px 8px; transition:all .15s; }
+  .mhl-tactic-name{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10.5px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.5px; min-width:110px; padding-top:5px; }
+  .mhl-tech-chip{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; color:var(--text-dim); border:1px solid var(--line); border-radius:3px; padding:3px 8px; transition:all .15s; }
   .mhl-tech-chip:hover{ color:var(--amber); border-color:var(--amber-dim); }
   .mhl-rule-controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
-  .mhl-level-btn{ font-family:'IBM Plex Mono', monospace; font-size:11px; padding:5px 10px; border-radius:3px; border:1px solid var(--line); color:var(--text-faint); cursor:pointer; background:none; text-transform:uppercase; letter-spacing:.5px; transition:all .15s; }
+  .mhl-level-btn{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; padding:5px 10px; border-radius:3px; border:1px solid var(--line); color:var(--text-faint); cursor:pointer; background:none; text-transform:uppercase; letter-spacing:.5px; transition:all .15s; }
   .mhl-level-btn.active{ border-color:var(--amber-dim); color:var(--amber); }
   .mhl-rules{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
   .mhl-rule{ background:var(--bg-panel); padding:14px 16px; display:flex; justify-content:space-between; gap:14px; align-items:flex-start; flex-wrap:wrap; }
   .mhl-rule-main{ flex:1; min-width:220px; }
   .mhl-rule-title{ font-size:13.5px; margin-bottom:4px; }
-  .mhl-rule-meta{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-faint); }
+  .mhl-rule-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10.5px; color:var(--text-faint); }
   .mhl-rule-links{ display:flex; gap:10px; align-items:center; }
-  .mhl-rule-links a{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); border:1px solid var(--line); padding:5px 10px; border-radius:3px; transition:all .15s; }
+  .mhl-rule-links a{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; color:var(--text-dim); border:1px solid var(--line); padding:5px 10px; border-radius:3px; transition:all .15s; }
   .mhl-rule-links a:hover{ color:var(--amber); border-color:var(--amber-dim); }
-  .mhl-level{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; padding:2px 8px; border-radius:3px; white-space:nowrap; text-transform:uppercase; align-self:center; }
+  .mhl-level{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:9.5px; padding:2px 8px; border-radius:3px; white-space:nowrap; text-transform:uppercase; align-self:center; }
   .mhl-level.critical{ background:rgba(229,72,77,0.14); color:var(--red); border:1px solid rgba(229,72,77,0.35); }
   .mhl-level.high{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
   .mhl-level.medium{ background:rgba(118,144,160,0.12); color:var(--text-dim); border:1px solid var(--line); }
   .mhl-level.low, .mhl-level.informational{ background:rgba(118,144,160,0.06); color:var(--text-faint); border:1px solid var(--line); }
-  .mhl-more{ text-align:center; padding:12px; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-dim); cursor:pointer; background:var(--bg-panel); }
+  .mhl-more{ text-align:center; padding:12px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-dim); cursor:pointer; background:var(--bg-panel); }
   .mhl-more:hover{ color:var(--amber); }
   .mhl-empty{ color:var(--text-faint); font-size:13px; padding:20px 0; }
   .mhl-source-note{ font-size:11.5px; color:var(--text-faint); margin-top:18px; }
-
   .matrix-scope{
-    display:inline-flex; align-items:center; gap:10px; font-family:'IBM Plex Mono', monospace; font-size:12px;
+    display:inline-flex; align-items:center; gap:10px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px;
     color:var(--amber); background:rgba(53,199,214,0.08); border:1px solid var(--amber-dim); border-radius:5px;
     padding:8px 12px; margin-bottom:14px;
   }
   .matrix-scope button{
-    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); background:none;
+    font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; color:var(--text-dim); background:none;
     border:1px solid var(--line); border-radius:3px; padding:3px 9px; cursor:pointer;
   }
   .matrix-scope button:hover{ color:var(--amber); border-color:var(--amber-dim); }
@@ -158,77 +89,72 @@
   .matrix-grid{ display:flex; gap:1px; min-width:max-content; }
   .matrix-col{ background:var(--bg-panel); min-width:210px; display:flex; flex-direction:column; }
   .matrix-col-head{
-    padding:10px 10px 8px; font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase;
+    padding:10px 10px 8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; text-transform:uppercase;
     letter-spacing:.5px; color:var(--text-faint); border-bottom:1px solid var(--line);
     position:sticky; top:0; background:var(--bg-panel); z-index:1;
   }
   .matrix-col-head b{ color:var(--text-dim); font-weight:600; }
   .matrix-cell{
-    padding:6px 10px; border-bottom:1px solid var(--line); font-family:'IBM Plex Sans', sans-serif; font-size:11px;
+    padding:6px 10px; border-bottom:1px solid var(--line); font-family:'Inter', system-ui, sans-serif; font-size:11px;
     cursor:pointer; display:flex; justify-content:space-between; gap:8px; align-items:center; transition:filter .15s;
   }
   .matrix-cell:hover{ filter:brightness(1.35); }
   .matrix-cell .tname{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .matrix-cell .n{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; opacity:.75; flex-shrink:0; }
+  .matrix-cell .n{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:9.5px; opacity:.75; flex-shrink:0; }
   .matrix-cell.cov-0{ background:rgba(229,72,77,0.10); color:var(--red); }
   .matrix-cell.cov-1{ background:rgba(118,144,160,0.10); color:var(--text-dim); }
   .matrix-cell.cov-2{ background:rgba(53,199,214,0.14); color:var(--amber); }
   .matrix-cell.cov-3{ background:rgba(62,207,142,0.16); color:var(--green); }
-  .matrix-legend{ display:flex; gap:18px; flex-wrap:wrap; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim); }
+  .matrix-legend{ display:flex; gap:18px; flex-wrap:wrap; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11px; color:var(--text-dim); }
   .matrix-legend span{ display:inline-flex; align-items:center; gap:6px; }
   .matrix-legend i{ width:11px; height:11px; border-radius:2px; display:inline-block; }
   .matrix-legend .cov-0 i{ background:var(--red); }
   .matrix-legend .cov-1 i{ background:var(--text-faint); }
   .matrix-legend .cov-2 i{ background:var(--amber); }
   .matrix-legend .cov-3 i{ background:var(--green); }
-
-  .back-link{
-    display:inline-flex; align-items:center; gap:8px; font-family:'IBM Plex Mono', monospace; font-size:13px;
-    color:var(--text-dim); margin-top:20px; border:1px solid var(--line); padding:12px 20px; border-radius:3px; transition:all .2s;
-  }
-  .back-link:hover{ color:var(--amber); border-color:var(--amber-dim); }
-
-  footer{
-    padding:30px 6vw; display:flex; justify-content:space-between; align-items:center; font-family:'IBM Plex Mono', monospace;
-    font-size:11.5px; color:var(--text-faint); flex-wrap:wrap; gap:10px; border-top:1px solid var(--line);
-  }
   a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+
 </style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 
-<header>
-  <a href="index.html" class="logo"><span class="logo-dot"></span>HA<span class="tail">_soc</span></a>
-  <nav>
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="index.html" class="brand"><span class="mark">HA</span>Hani Alsulami</a>
     <ul>
-      <li><a href="index.html#about">about</a></li>
-      <li><a href="index.html#skills">skills</a></li>
-      <li><a href="threat-hunting.html">threat hunting</a></li>
-      <li><a href="detection-engineer.html" class="active">detection eng.</a></li>
-      <li><a href="index.html#certs">certs</a></li>
-      <li><a href="research.html">casework</a></li>
-      <li><a href="articles/">articles</a></li>
-      <li><a href="index.html#contact">contact</a></li>
+      <li><a href="index.html#about">About</a></li>
+      <li><a href="index.html#experience">Experience</a></li>
+      <li><a href="index.html#skills">Skills</a></li>
+      <li><a href="threat-hunting.html">Threat hunting</a></li>
+      <li><a href="detection-engineer.html" class="active" aria-current="page">Detection eng.</a></li>
+      <li><a href="index.html#certs">Certs</a></li>
+      <li><a href="research.html">Casework</a></li>
+      <li><a href="articles/">Articles</a></li>
     </ul>
-  </nav>
-  <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
+    <div class="nav-right">
+      <a class="cta" href="index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
 </header>
-<div class="mobile-menu" id="mobileMenu">
+<div class="site-menu" id="siteMenu">
   <ul>
-    <li><a href="index.html#about">about</a></li>
-    <li><a href="index.html#skills">skills</a></li>
-    <li><a href="threat-hunting.html">threat hunting</a></li>
-    <li><a href="detection-engineer.html" class="active">detection eng.</a></li>
-    <li><a href="index.html#certs">certs</a></li>
-    <li><a href="research.html">casework</a></li>
-    <li><a href="articles/">articles</a></li>
-    <li><a href="index.html#contact">contact</a></li>
+      <li><a href="index.html#about">About</a></li>
+      <li><a href="index.html#experience">Experience</a></li>
+      <li><a href="index.html#skills">Skills</a></li>
+      <li><a href="threat-hunting.html">Threat hunting</a></li>
+      <li><a href="detection-engineer.html" class="active" aria-current="page">Detection eng.</a></li>
+      <li><a href="index.html#certs">Certs</a></li>
+      <li><a href="research.html">Casework</a></li>
+      <li><a href="articles/">Articles</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
   </ul>
 </div>
 
-<main>
+<main class="page wide">
   <div class="section-tag"><span class="t">[00:00:03.5]</span> COMMAND — malware hunt lookup</div>
   <h1>Detection Engineering</h1>
   <p class="intro">
@@ -280,9 +206,11 @@
   <a class="back-link" href="index.html">&larr; back to profile</a>
 </main>
 
-<footer>
-  <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
-  <div>build: v1.0 · status: <span style="color:var(--green)">online</span></div>
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
 </footer>
 
 <script>
@@ -647,5 +575,6 @@
   })();
 </script>
 
+<script src="assets/site.js"></script>
 </body>
 </html>
