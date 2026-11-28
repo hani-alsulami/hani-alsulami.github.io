@@ -139,7 +139,7 @@ footer.site{margin-top:100px;border-top:1px solid var(--line);padding:28px 0 40p
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}[data-reveal]{opacity:1;transform:none}}
 
-@media (max-width:1240px){
+@media (max-width:1100px){
   .nav ul{display:none}
   .site-toggle{display:flex}
   .site-menu{display:block;position:fixed;top:68px;left:0;right:0;z-index:49;background:rgba(7,11,18,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);max-height:0;overflow:hidden;transition:max-height .35s ease}
