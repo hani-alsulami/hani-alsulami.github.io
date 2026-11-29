@@ -55,6 +55,9 @@
   .attack-note,.attack-result{color:var(--text-dim);font-size:14px}
   .attack-result{margin:16px 0;scroll-margin-top:90px}
   .hunt[hidden],.attack-cell[hidden]{display:none}
+  .elastic-query{margin:10px 0}
+  .elastic-query summary{cursor:pointer}
+  .elastic-query pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:6px;padding:10px}
 </style>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -199,6 +202,78 @@
     <p class="attack-result" id="attackResult" role="status" tabindex="-1"></p>
   </section>
   <div class="hunt-list" id="huntRecipes">
+
+    <div class="hunt" data-reveal>
+      <div class="tid">T1583.006<span class="sub">Elastic Security</span></div>
+      <div>
+        <h3>Power BI links in phishing delivery</h3>
+        <div class="field"><b>Hypothesis</b>Find requests to Power BI shared views that originated from an email click, then check for a subsequent visit to an unexpected external domain.</div>
+        <div class="field"><b>Data source</b>Web proxy or secure web gateway logs with ECS url.domain and url.path. Use email click logs to establish the referral. Adjust the index pattern to your integration.</div>
+        <details class="elastic-query"><summary>ES|QL query</summary><pre><code>FROM logs-*
+| WHERE url.domain == "app.powerbi.com" AND url.path == "/view"
+| KEEP @timestamp, url.domain, url.path
+| SORT @timestamp DESC</code></pre></details>
+        <div class="field"><b>Triage</b>Shared reports are common. Compare against approved tenants and report-sharing activity. A Power BI request by itself does not establish phishing.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/11/421-threat-actors-abuse-power-bi-to.html">Know Your Adversary</a> · <time datetime="2026-11-06">2026-11-06</time></div>
+      </div>
+    </div>
+
+    <div class="hunt" data-reveal>
+      <div class="tid">T1583.006<span class="sub">Elastic Security</span></div>
+      <div>
+        <h3>Kimsuky-associated AwardSpace DNS activity</h3>
+        <div class="field"><b>Hypothesis</b>Look for DNS queries to hostnames reported in the campaign. Use exact hostname matches before expanding to shared hosting domains.</div>
+        <div class="field"><b>Data source</b>DNS resolver or endpoint DNS logs normalized to ECS dns.question.name. Adjust the index pattern to your integration.</div>
+        <details class="elastic-query"><summary>ES|QL query</summary><pre><code>FROM logs-*
+| WHERE TO_LOWER(dns.question.name) IN (
+    "qweasdzxc.mygamesonline.org", "wersdfxcv.mygamesonline.org",
+    "pokijhgcfsdfghnj.mywebcommunity.org", "mykolapalinchak.medianewsonline.com"
+  )
+| KEEP @timestamp, dns.question.name
+| SORT @timestamp DESC</code></pre></details>
+        <div class="field"><b>Triage</b>Check whether your resolver retains a trailing dot and normalize the value if needed. Correlate with the initiating endpoint, process and outbound connection. A hosting-provider match does not establish attribution.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/11/422-kimsuky-uses-awardspace-domains-for.html">Know Your Adversary</a> · <time datetime="2026-11-14">2026-11-14</time></div>
+      </div>
+    </div>
+
+    <div class="hunt" data-reveal>
+      <div class="tid">T1489 · T1059.001<span class="sub">Elastic Security</span></div>
+      <div>
+        <h3>Pay2Key pre-encryption disruption</h3>
+        <div class="field"><b>Hypothesis</b>Review PowerShell process starts that coincide with BitLocker suspension, Hyper-V shutdown or virtual disk dismounting. Correlated activity outside a maintenance window is a higher-priority lead.</div>
+        <div class="field"><b>Data source</b>Windows process-start events from Elastic Defend or Sysmon with ECS process.name and process.command_line. Adjust the index pattern to your integration.</div>
+        <details class="elastic-query"><summary>ES|QL query</summary><pre><code>FROM logs-*
+| WHERE event.category == "process" AND event.type == "start"
+| WHERE TO_LOWER(process.name) IN ("powershell.exe", "pwsh.exe")
+| EVAL command = TO_LOWER(process.command_line)
+| WHERE command LIKE "*suspend-bitlocker*"
+    OR command LIKE "*stop-vm*"
+    OR command LIKE "*dismount-diskimage*"
+| KEEP @timestamp, process.name, process.command_line
+| SORT @timestamp DESC</code></pre></details>
+        <div class="field"><b>Triage</b>Compare with approved Hyper-V and BitLocker maintenance. Review PowerShell script-block logs when the cmdlet does not appear on the process command line.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/11/423-how-pay2key-ransomware-prepares.html">Know Your Adversary</a> · <time datetime="2026-11-19">2026-11-19</time></div>
+      </div>
+    </div>
+
+    <div class="hunt" data-reveal>
+      <div class="tid">T1105<span class="sub">Elastic Security</span></div>
+      <div>
+        <h3>TraderTraitor · suspicious curl downloads</h3>
+        <div class="field"><b>Hypothesis</b>Find curl-associated DNS activity to hosting domains reported in the source, then check for a matching download and a new file in the user profile.</div>
+        <div class="field"><b>Data source</b>Endpoint DNS events with ECS dns.question.name and process.name. Correlate with process and file telemetry on the same endpoint. Adjust the index pattern to your integration.</div>
+        <details class="elastic-query"><summary>ES|QL query</summary><pre><code>FROM logs-*
+| WHERE TO_LOWER(process.name) IN ("curl", "curl.exe")
+| EVAL domain = TO_LOWER(dns.question.name)
+| WHERE domain LIKE "*.serveftp.com"
+    OR domain LIKE "*.githubusercontent.com"
+    OR domain LIKE "*.vercel.app"
+| KEEP @timestamp, process.name, dns.question.name
+| SORT @timestamp DESC</code></pre></details>
+        <div class="field"><b>Triage</b>Developer tools often contact these providers. Review the initiating process, download destination and file activity. Resolver-only DNS logs may lack process attribution.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/11/424-hunting-for-tradertraitors-loader.html">Know Your Adversary</a> · <time datetime="2026-11-27">2026-11-27</time></div>
+      </div>
+    </div>
 
     <div class="hunt" data-reveal>
       <div class="tid">T1110.003<span class="sub">Password Spraying</span></div>
