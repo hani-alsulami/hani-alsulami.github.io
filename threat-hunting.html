@@ -37,6 +37,21 @@
   .hunt-status{ display:inline-block; margin-top:10px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; background:rgba(62,207,142,0.1); color:var(--green); border:1px solid rgba(62,207,142,0.3); }
   a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
 
+  .attack-explorer{margin:36px 0 20px}
+  .attack-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+  .attack-controls select,.attack-cell{font:inherit;color:inherit;background:var(--bg-panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px}
+  .attack-controls select,.attack-cell{cursor:pointer}
+  .attack-matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:12px;margin:16px 0}
+  .attack-tactic h3{font-size:14px;margin:0 0 8px}
+  .attack-cell{display:block;width:100%;text-align:left;font-size:13px;margin-bottom:5px}
+  .attack-cell small{display:block;color:var(--text-dim)}
+  .attack-cell.is-match{border-color:var(--amber)}
+  .attack-cell.is-other{background:transparent;color:var(--text-dim)}
+  .attack-cell[aria-pressed="true"]{outline:2px solid var(--amber);outline-offset:-2px;font-weight:700}
+  .attack-cell:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  .attack-note,.attack-result{color:var(--text-dim);font-size:14px}
+  .attack-result{margin:16px 0;scroll-margin-top:90px}
+  .hunt[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -164,7 +179,18 @@
     and outcome. Environment specifics, exact query logic, and tooling names are
     deliberately generalized.
   </p>
-  <div class="hunt-list">
+  <section class="attack-explorer" id="attackExplorer" aria-label="MITRE ATT&amp;CK hunt coverage" hidden>
+    <h2>Threat actors and MITRE ATT&amp;CK</h2>
+    <div class="attack-controls">
+      <label for="attackActor">Threat actor</label>
+      <select id="attackActor"><option value="">All techniques</option></select>
+      <a id="attackActorSource" hidden>MITRE group profile ↗</a>
+    </div>
+    <p class="attack-note">The map covers techniques with an existing hunt on this page. Selecting an actor outlines documented MITRE matches. A shared technique does not establish attribution.</p>
+    <div class="attack-matrix" id="attackMatrix"></div>
+    <p class="attack-result" id="attackResult" role="status" tabindex="-1"></p>
+  </section>
+  <div class="hunt-list" id="huntRecipes">
 
     <div class="hunt" data-reveal>
       <div class="tid">T1110.003<span class="sub">Password Spraying</span></div>
@@ -446,5 +472,105 @@
 </script>
 
 <script src="assets/site.js"></script>
+<script>
+(() => {
+  const tactics = [["Credential Access",[["T1110.003","Password Spraying"],["T1539","Steal Web Session Cookie"],["T1003.001","LSASS Memory"],["T1003.002","Security Account Manager"],["T1003.006","DCSync"],["T1552.004","Private Keys"],["T1557","Adversary-in-the-Middle"]]],
+    ["Execution",[["T1059.001","PowerShell"],["T1047","Windows Management Instrumentation"]]],
+    ["Persistence",[["T1546.003","WMI Event Subscription"],["T1543.003","Windows Service"],["T1574.001","DLL"],["T1574.002","DLL Side-Loading"]]],
+    ["Defense Evasion",[["T1207","Rogue Domain Controller"],["T1112","Modify Registry"],["T1218","System Binary Proxy Execution"],["T1055","Process Injection"]]],
+    ["Lateral Movement",[["T1021.001","Remote Desktop Protocol"],["T1021.002","SMB / Windows Admin Shares"],["T1021.006","Windows Remote Management"]]],
+    ["Collection",[["T1123","Audio Capture"]]]];
+  const groups = [{"name":"APT28","id":"G0007","techniques":["T1059.001","T1021.001"]},
+    {"name":"APT29","id":"G0016","techniques":["T1546.003","T1539","T1047","T1003.002","T1021.001","T1552.004","T1059.001"]},
+    {"name":"Earth Lusca","id":"G1006","techniques":["T1059.001","T1543.003","T1574.001","T1112","T1003.001","T1047"]},
+    {"name":"Lazarus Group","id":"G0032","techniques":["T1110.003","T1059.001","T1218","T1047","T1543.003","T1574.001","T1021.001"]}];
+  const explorer = document.getElementById('attackExplorer');
+  const select = document.getElementById('attackActor');
+  const matrix = document.getElementById('attackMatrix');
+  const result = document.getElementById('attackResult');
+  const source = document.getElementById('attackActorSource');
+  const recipes = [...document.querySelectorAll('#huntRecipes .hunt')].map(card => {
+    const label = card.querySelector('.tid');
+    const ids = label.firstChild.textContent.match(/T\d{4}(?:\.\d{3})?/g) || [];
+    return { card, ids };
+  });
+  const cells = new Map();
+  let technique = '';
+
+  for (const group of groups) {
+    select.add(new Option(group.name, group.id));
+  }
+
+  function render() {
+    const group = groups.find(item => item.id === select.value);
+    const groupTechniques = new Set(group?.techniques);
+    const selectedCell = cells.get(technique);
+    source.hidden = !group;
+    if (group) source.href = 'https://attack.mitre.org/groups/' + group.id + '/';
+
+    for (const [id, { button }] of cells) {
+      const match = groupTechniques.has(id);
+      button.classList.toggle('is-match', match);
+      button.classList.toggle('is-other', Boolean(group) && !match);
+      button.setAttribute('aria-pressed', String(id === technique));
+    }
+
+    let count = 0;
+    for (const { card, ids } of recipes) {
+      const visible = technique ? ids.includes(technique) :
+        !group || ids.some(id => groupTechniques.has(id));
+      card.hidden = !visible;
+      if (visible) {
+        card.classList.add('in');
+        count++;
+      }
+    }
+
+    result.replaceChildren();
+    if (selectedCell) {
+      const link = document.createElement('a');
+      link.href = 'https://attack.mitre.org/techniques/' + technique.replace('.', '/') + '/';
+      link.textContent = technique + ' · ' + selectedCell.name;
+      result.append(link, ' — ');
+    }
+    let context = group ? group.name + ' · ' + groupTechniques.size + ' mapped techniques in this log · ' : '';
+    if (technique) {
+      context = group && !groupTechniques.has(technique) ? 'No group mapping shown here · ' : '';
+    }
+    result.append(context + count + (count === 1 ? ' hunt' : ' hunts'));
+  }
+
+  for (const [tactic, techniques] of tactics) {
+    const column = document.createElement('section');
+    column.className = 'attack-tactic';
+    const heading = document.createElement('h3');
+    heading.textContent = tactic;
+    column.append(heading);
+    for (const [id, name] of techniques) {
+      const button = document.createElement('button');
+      const code = document.createElement('small');
+      button.type = 'button';
+      button.className = 'attack-cell';
+      code.textContent = id;
+      button.append(name, code);
+      button.addEventListener('click', () => {
+        technique = technique === id ? '' : id;
+        render();
+        if (technique) result.focus();
+      });
+      cells.set(id, { button, name });
+      column.append(button);
+    }
+    matrix.append(column);
+  }
+
+  select.addEventListener('change', () => {
+    technique = '';
+    render();
+  });
+  render();
+  explorer.hidden = false;
+})();
+</script>
 </body>
 </html>
