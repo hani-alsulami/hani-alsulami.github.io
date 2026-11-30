@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23070b12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%231d4b55%22%20stroke-width%3D%223%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2335c7d6%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2217%22%20y%3D%2229%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M24%2029v-6a8%208%200%200%201%2016%200v6%22%2F%3E%3Cpath%20d%3D%22M32%2037.5v4.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
+<title>The C2 That Looks Like a CDN — Hani Alsulami</title>
+<meta name="description" content="KuboShell pulls commands from a public IPFS gateway, so egress blocklists have nothing to block. What CISOs should measure and change instead.">
+<link rel="canonical" href="https://hani-alsulami.github.io/articles/volant-manticore-c2-reputable-cloud-services.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="The C2 That Looks Like a CDN">
+<meta property="og:description" content="KuboShell pulls commands from a public IPFS gateway, so egress blocklists have nothing to block. What CISOs should measure and change instead.">
+<meta property="og:url" content="https://hani-alsulami.github.io/articles/volant-manticore-c2-reputable-cloud-services.html">
+<meta property="article:published_time" content="2026-11-30">
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  .case-list{ display:flex; flex-direction:column; }
+  .case{ display:grid; grid-template-columns:110px 1fr; gap:28px; padding:28px 0; border-bottom:1px solid var(--line); }
+  .case:last-child{ border-bottom:none; }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:10px; } }
+  .case .ts{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--text-faint); padding-top:3px; }
+  .case .sev{ display:inline-block; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; }
+  .sev.high{ background:rgba(229,72,77,0.12); color:var(--red); border:1px solid rgba(229,72,77,0.3); }
+  .sev.med{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
+  .case h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin-bottom:8px; }
+  .case p{ color:var(--text-dim); font-size:14.5px; max-width:64ch; margin-bottom:10px; }
+  .case .src{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--amber); }
+  .case .src:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .article-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:40px; display:flex; gap:18px; flex-wrap:wrap; }
+  .article-meta .tag{ color:var(--amber); }
+  .prose{ max-width:68ch; font-size:16px; }
+  .prose h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:21px; font-weight:600; margin:44px 0 14px; }
+  .prose h2::before{ content:"## "; color:var(--amber-dim); }
+  .prose h3, .prose h4{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin:30px 0 10px; }
+  .prose p{ margin-bottom:18px; color:#c3d3dc; }
+  .prose ul, .prose ol{ margin:0 0 18px 22px; color:#c3d3dc; }
+  .prose li{ margin-bottom:6px; }
+  .prose a{ color:var(--amber); border-bottom:1px solid var(--amber-dim); }
+  .prose code{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:0.9em; background:var(--bg-panel); border:1px solid var(--line); padding:1px 6px; border-radius:3px; }
+  .prose blockquote{ border-left:2px solid var(--amber-dim); padding-left:16px; color:var(--text-dim); margin:0 0 18px; }
+  .sources{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); max-width:68ch; }
+  .sources h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:12px; font-weight:500; }
+  .sources li{ list-style:none; font-size:13.5px; color:var(--text-dim); margin-bottom:8px; }
+  .sources a{ color:var(--amber); }
+  .sources a:hover{ text-decoration:underline; }
+  .case h3 a:hover{ color:var(--amber); }
+
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="../index.html" class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span>Hani Alsulami</a>
+    <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="cta" href="../index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="site-menu" id="siteMenu">
+  <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+  </ul>
+</div>
+
+<main class="page">
+  <div class="section-tag"><span class="t">[2026-11-30]</span> ARTICLE — Threat intelligence for leaders</div>
+  <h1 style="font-size:clamp(28px,4.4vw,44px)">The C2 That Looks Like a CDN</h1>
+  <div class="article-meta"><span>30 Nov 2026</span><span>6 min read</span><span class="tag">#threatintelligence #commandandcontrol #IPFS #SOCoperations #detectionengineering #Gulfcybersecurity</span></div>
+  <article class="prose">
+<p>Your egress firewall has an opinion about this intrusion, and the opinion is worthless. KuboShell, the backdoor Check Point Research attributed in November 2026 to the Iran-aligned group Volant Manticore, does not tunnel its commands to a strange address in a strange country. It fetches them from a public IPFS gateway: legitimate infrastructure, valid certificate, green reputation, shared with businesses that have nothing to do with espionage [1][2]. A control built to decide whether a destination is trustworthy has nothing to decide.</p>
+<p>That is the uncomfortable part for anyone who has spent the last decade buying network detection and calling it defence in depth. The adversary did not defeat the control. The adversary used a service the control was designed to trust.</p>
+<h2>What the implant actually does</h2>
+<p>KuboShell grants itself administrator rights on first run, relaunching with a UAC prompt if the user is not already privileged. It then fingerprints the host by the MAC address of the first network adapter and writes a small registration file under <code>C:\Users\Public</code>. From that point it runs a loop: fetch a command file named <code>&lt;MAC&gt;.txt</code> from the public gateway, execute its contents in a hidden PowerShell window, append output to <code>C:\Users\Public\&lt;MAC&gt;re.txt</code>, wait sixty seconds, repeat [1].</p>
+<p>```text Figure 1 — the KuboShell loop (author-drawn from the cited reporting)</p>
+<p>[stager]  hard-coded IP, port 8000 | v   PowerShell loader, in memory [JavaScript backdoor] | +-- 1. read MAC of first NIC  -&gt;  the host&#x27;s identity is &quot;&lt;MAC&gt;&quot; +-- 2. fetch  &lt;MAC&gt;.txt  from a public IPFS gateway +-- 3. run it in a hidden PowerShell window +-- 4. append output to  C:\Users\Public\&lt;MAC&gt;re.txt +-- 5. sleep 60 s  -&gt; back to 2 ```</p>
+<p>Before any of that, the first-stage stager contacts a hard-coded IP on port 8000 to pull an in-memory PowerShell loader, which decodes and runs the JavaScript backdoor [1]. On the network that first hop looks like an ordinary binary download from a bare address — the sort of thing a mature proxy blocks as a matter of policy. The hops after it are the problem, because they look like shopping.</p>
+<p>![Figure 2 — where your controls sit relative to the traffic]()</p>
+<p>```text Figure 2 — control placement (author-drawn)</p>
+<p>HOST                        NETWORK EDGE                 INTERNET --------------------------  ---------------------------  -------------------------- EDR process tree            proxy + firewall logs        public IPFS gateway PowerShell script blocks    IP and domain reputation     (shared with real users RMM agent inventory                                        of the same service)</p>
+<p>^                              ^                             ^ sees the loop, the          records &quot;HTTPS to a            cannot separate a parent process and          well-known service&quot;            command fetch from a the hidden window                                          legitimate one ```</p>
+<h2>The second failure is the policy you are proudest of</h2>
+<p>These intrusions also bring legitimate remote-management tooling onto the endpoint: MeshCentral, NetLock RMM and commercial RMM products, used for persistence and hands-on access [1]. The reporting also notes the shift in targeting toward Saudi healthcare amid rising regional tension, alongside airline and telecommunications targets in the Eastern Mediterranean [1][2].</p>
+<p>Read that again from a governance seat. The most defensible control in your administration portfolio — allowlist the remote-management tools, block the rest — does not apply, because the tool on the box is already on the allowlist. The intruder is sitting inside your approved software category, using the licence your service desk paid for.</p>
+<h2>The strongest objection, and why it does not save the budget</h2>
+<p>The fair counter-argument is that host telemetry is already the answer, that endpoint detection covers this, and that the network team should not be financed to chase destinations. Half right. Endpoint agents do see the process tree — but only if the relevant logging is switched on, retained long enough and queryable by an analyst on a Sunday. A loader arrives in memory, decodes a script, and hands control to an interpreter; detection that depends on a file landing on disk has very little to grip.</p>
+<p>The other half of the objection is where the argument breaks. You cannot detect what you have not inventoried. If nobody can produce, this week, a list of every remote-management agent installed across the estate, then the allowlist is a document rather than a control, and the &quot;host telemetry covers it&quot; claim is an assumption wearing a fact&#x27;s clothes.</p>
+<h2>What changes in practice</h2>
+<p>Stop treating egress filtering as the strategic layer and start treating it as a cheap tripwire with a known blind spot. Then make three moves that cost little and change the odds.</p>
+<p><strong>Run the three-signal test on every alert.</strong> Any single signal will drown you; the combination is rare and precise:</p>
+<p>```text Figure 3 — the three-signal test (recommended operating rule)</p>
+<p>Signal A  script interpreter spawned by a document or browser parent (PowerShell, wscript, cscript, mshta)                         [must-have] Signal B  that interpreter runs hidden / with an encoded command, or writes to C:\Users\Public or another world-writable path    [must-have] Signal C  the same host shows an unrecognised remote-management agent, or a beacon rhythm within +/- 5 s of a sixty-second interval   [supporting]</p>
+<p>A + B                -&gt; auto-escalate to Tier 2, no analyst triage queue A + B + C            -&gt; isolate the host and start the IR clock ```</p>
+<p><strong>Reconcile the RMM inventory monthly, with a threshold of zero.</strong> One owner, one list, one number: agents installed minus agents approved. Anything above zero is an incident candidate until proven otherwise, and it is the single metric that would have surfaced this intrusion on a dashboard a director actually reads. Pair it with the time from first beacon to first analyst touch — the number that matters, not the time to close a ticket.</p>
+<p><strong>Ask the team four questions, not forty.</strong> What would KuboShell look like on the host if the network were silent? Which of our detections depend on a file landing on disk? Who can query script-block logging for last Tuesday, and in how long? Which administrative tools are installed outside our inventory?</p>
+<p><strong>Move money, not just attention.</strong> The marginal dollar spent on another reputation feed buys very little against an adversary borrowing a CDN&#x27;s good name. The marginal dollar that turns on and retains script-block logging, or funds the inventory work, buys the visibility the network never had. If a control cannot express <em>this destination is legitimate but this behaviour is not</em>, it is a filter, not a strategy.</p>
+<p>Indicators keep their place: the hard-coded loader IP and the gateway artefacts close the cheap cases in hours, and they should be loaded before the next shift. They just cannot be the plan. The group in question changes one string — a MAC address, a file name — and the indicator dies.</p>
+<p>The ending worth keeping is this: we have spent years asking whether traffic is going somewhere bad, when the adversary started asking whether we would recognise a good destination doing something wrong. The organisations that answer that question first will not be the ones with the largest blocklists. They will be the ones whose engineers can describe, from memory, what a hidden PowerShell window looks like on the host — and whose dashboards count the tools nobody approved.</p>
+<p><em>Figures 1–3 are author-drawn diagrams built from the cited reporting; no images from the source publications are reproduced here.</em></p>
+<h2>Sources</h2>
+<ol><li>Check Point Research, &quot;Volant Manticore: Flying Under the Radar,&quot; November 2026. https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/</li><li>The Hacker News, &quot;Iran-Aligned Volant Manticore Uses IPFS-Based KuboShell Backdoor in Espionage Campaigns,&quot; November 2026. https://thehackernews.com/2026/11/iran-aligned-volant-manticore-uses-ipfs.html</li></ol>
+  </article>
+  <section class="sources">
+    <h2>// SOURCES</h2>
+    <ul>
+      <li><a href="https://research.checkpoint.com/2026/volant-manticore-flying-under-the-radar/" target="_blank" rel="noopener">Volant Manticore: Flying Under the Radar</a> · Check Point Research</li>
+      <li><a href="https://thehackernews.com/2026/11/iran-aligned-volant-manticore-uses-ipfs.html" target="_blank" rel="noopener">Iran-Aligned Volant Manticore Uses IPFS-Based KuboShell Backdoor in Espionage Campaigns</a> · The Hacker News</li>
+    </ul>
+  </section>
+  <a class="back-link" href="./">&larr; all articles</a>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
