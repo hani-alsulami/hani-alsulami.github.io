@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "slug": "volant-manticore-c2-reputable-cloud-services",
+    "title": "The C2 That Looks Like a CDN",
+    "date": "2026-11-30",
+    "description": "KuboShell pulls commands from a public IPFS gateway, so egress blocklists have nothing to block. What CISOs should measure and change instead."
+  }
+]
