@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23070b12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%231d4b55%22%20stroke-width%3D%223%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2335c7d6%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2217%22%20y%3D%2229%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M24%2029v-6a8%208%200%200%201%2016%200v6%22%2F%3E%3Cpath%20d%3D%22M32%2037.5v4.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
+<title>Software Supply Chain Security: The Key You Never Rotated — Hani Alsulami</title>
+<meta name="description" content="A registry compromise ends when you patch, but your exposure ends when the trust anchor changes. Measure trust-anchor rotation time, not just patch time.">
+<link rel="canonical" href="https://hani-alsulami.github.io/articles/software-supply-chain-security-trust-anchor-rotation.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Software Supply Chain Security: The Key You Never Rotated">
+<meta property="og:description" content="A registry compromise ends when you patch, but your exposure ends when the trust anchor changes. Measure trust-anchor rotation time, not just patch time.">
+<meta property="og:url" content="https://hani-alsulami.github.io/articles/software-supply-chain-security-trust-anchor-rotation.html">
+<meta property="article:published_time" content="2026-12-01">
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  .case-list{ display:flex; flex-direction:column; }
+  .case{ display:grid; grid-template-columns:110px 1fr; gap:28px; padding:28px 0; border-bottom:1px solid var(--line); }
+  .case:last-child{ border-bottom:none; }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:10px; } }
+  .case .ts{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--text-faint); padding-top:3px; }
+  .case .sev{ display:inline-block; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; }
+  .sev.high{ background:rgba(229,72,77,0.12); color:var(--red); border:1px solid rgba(229,72,77,0.3); }
+  .sev.med{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
+  .case h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin-bottom:8px; }
+  .case p{ color:var(--text-dim); font-size:14.5px; max-width:64ch; margin-bottom:10px; }
+  .case .src{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--amber); }
+  .case .src:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .article-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:40px; display:flex; gap:18px; flex-wrap:wrap; }
+  .article-meta .tag{ color:var(--amber); }
+  .prose{ max-width:68ch; font-size:16px; }
+  .prose h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:21px; font-weight:600; margin:44px 0 14px; }
+  .prose h2::before{ content:"## "; color:var(--amber-dim); }
+  .prose h3, .prose h4{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin:30px 0 10px; }
+  .prose p{ margin-bottom:18px; color:#c3d3dc; }
+  .prose ul, .prose ol{ margin:0 0 18px 22px; color:#c3d3dc; }
+  .prose li{ margin-bottom:6px; }
+  .prose a{ color:var(--amber); border-bottom:1px solid var(--amber-dim); }
+  .prose code{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:0.9em; background:var(--bg-panel); border:1px solid var(--line); padding:1px 6px; border-radius:3px; }
+  .prose blockquote{ border-left:2px solid var(--amber-dim); padding-left:16px; color:var(--text-dim); margin:0 0 18px; }
+  .sources{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); max-width:68ch; }
+  .sources h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:12px; font-weight:500; }
+  .sources li{ list-style:none; font-size:13.5px; color:var(--text-dim); margin-bottom:8px; }
+  .sources a{ color:var(--amber); }
+  .sources a:hover{ text-decoration:underline; }
+  .case h3 a:hover{ color:var(--amber); }
+
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="../index.html" class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span>Hani Alsulami</a>
+    <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+    </ul>
+    <div class="nav-right">
+      <a class="cta" href="../index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="site-menu" id="siteMenu">
+  <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+  </ul>
+</div>
+
+<main class="page">
+  <div class="section-tag"><span class="t">[2026-12-01]</span> ARTICLE — Supply chain security</div>
+  <h1 style="font-size:clamp(28px,4.4vw,44px)">Software Supply Chain Security: The Key You Never Rotated</h1>
+  <div class="article-meta"><span>1 Dec 2026</span><span>5 min read</span><span class="tag">#supplychainsecurity #softwaresigning #registrysecurity #incidentmetrics #trustanchors</span></div>
+  <article class="prose">
+<p>The hex.pm incident is finished for everyone who patched. It is not finished for anyone who signs or verifies software, because a registry compromise touches two different things: the code that ran on the server, and the key your toolchain trusts when it decides a package is genuine. The first is patchable in hours. The second is where the residual risk lives, and most security teams cannot say how long it would take them to change it.</p>
+<p>On 23 November 2026 an unauthorized third party exploited a vulnerability in hex.pm, the package registry for the Erlang ecosystem, and ran commands on its servers [1]. The Erlang Ecosystem Foundation CNA records CVE-2026-129514 as unauthenticated remote code execution through struct values in Erlang term request bodies, rated CRITICAL 10.0 and classified CWE-502, Deserialization of Untrusted Data [2]. The Cloud Security Alliance published a research note on the compromise on 25 November [3].</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 676" width="100%" role="img" aria-label="Figure 1 — pre-auth decode path: request body to code (author-drawn)" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="676" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 1 — pre-auth decode path: request body to code (author-drawn)</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">Unauthenticated request</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">body or pagination cursor</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">Safe-mode term decode</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">rejects functions, accepts maps</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">Struct passes as data</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">any module with atoms in VM</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Inspect runs gadget</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">DBConnection log option</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">Code runs in app VM</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">before auth is checked</text></svg></figure>
+<p>The mechanism deserves attention well beyond Erlang shops. The EEF advisory for a related flaw, CVE-2026-130411 in flop (CRITICAL 9.2, CWE-502), explains the class: Erlang term decoding in <code>:safe</code> mode rejects functions, PIDs, ports and references, but accepts maps, and therefore structs of any module whose atoms already exist in the virtual machine. A struct is inert data to the parser and a live object to the code that later inspects it. A crafted chain of structs ending in a <code>DBConnection</code> log option reaches <code>:proc_lib.init_p/5</code>, which applies a module, function and argument list of the attacker&#x27;s choosing [4]. Ash, a second dependency, carries the same pattern through a forged keyset pagination cursor, CVE-2026-124283, HIGH 8.9 [5]. The flaw is not the struct. The flaw is decoding attacker-controlled terms before authentication and then handling the result as if it were inert. That ordering mistake is not specific to Elixir, and it is not fixed by a WAF rule.</p>
+<h2>Two clocks, one of them unwatched</h2>
+<p>After a registry advisory, every programme can quote its patch time. Ask the same team how long it would take to rotate the signing key or token-signing key that its build pipeline trusts, and the honest answer is usually a shrug. That gap is the real exposure, because a patch stops the next exploitation and does nothing about the value the attacker already extracted: read access to tokens, keys or audit trails, or a signature that was issued while they were inside.</p>
+<p>For a registry, the trust anchor is the public key that consumers use to verify package signatures. For a bank, the same class of asset is the code-signing key, the CI/CD token-signing key, the root of the internal CA, and the KMS root key that wraps them. Each one is a control you cannot patch, only rotate. Each one is also, in practice, a single point that has never been rotated since it was created.</p>
+<p>The trade-off is real and worth stating plainly. Frequent rotation costs you coordination: every consumer must accept a new key before the old one is revoked, and every pinned key in a build script or an air-gapped mirror is a potential outage. Rare rotation costs you the ability to respond. The second cost only becomes visible during an incident, which is why it is systematically underfunded.</p>
+<h2>A drill you can run this week</h2>
+<p>You do not need a registry incident to measure this. Pick one trust anchor, run the rotation in a non-production path, and time it.</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 888" width="100%" role="img" aria-label="Figure 2 — trust-anchor rotation drill (author-drawn)" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="888" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 2 — trust-anchor rotation drill (author-drawn)</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">Inventory trust anchors</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">signing key, token key, root CA</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">Publish new public key</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">consumers accept a key set</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">Sign with both keys</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">overlap window</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Revoke the old key</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">only after consumers move</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">Record rotation time</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">your trust RTO</text><line x1="220.0" y1="606" x2="220.0" y2="640" stroke="#f87171" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="646" width="680" height="212" rx="14" fill="none" stroke="#f87171" stroke-dasharray="6 6"/><text x="60" y="678" font-size="14" font-weight="600" fill="#f87171">RUN QUARTERLY, THEN SHORTEN</text><circle cx="78" cy="712" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="717" font-size="13" text-anchor="middle" fill="#dbe5ec">1</text><text x="106" y="717" font-size="15" fill="#dbe5ec">Rotate</text><circle cx="78" cy="764" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="769" font-size="13" text-anchor="middle" fill="#dbe5ec">2</text><text x="106" y="769" font-size="15" fill="#dbe5ec">Measure</text><circle cx="78" cy="816" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="821" font-size="13" text-anchor="middle" fill="#dbe5ec">3</text><text x="106" y="821" font-size="15" fill="#dbe5ec">Reduce overlap</text><path d="M690 816 C712 816 712 712 692 712" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#r)"/></svg></figure>
+<p>The output is a number, not a document: elapsed time from &quot;decision to rotate&quot; to &quot;old key revoked and verified dead&quot;. That number is your trust-anchor rotation RTO, and it belongs next to patch time on the same dashboard.</p>
+<p>Set thresholds you can defend. A reasonable starting position: under 24 hours for emergency rotation of a single compromised signing key, under 7 days for a planned rotation with consumer coordination, and a quarterly drill so the number is measured rather than assumed. If you cannot produce the number, you do not have the capability, and the incident will produce it for you at the worst possible time.</p>
+<p>Two design rules follow from the drill. First, publish keys as a set, never as a single pinned value, so a registry-side rotation is a configuration update rather than a break-glass event. Second, treat the overlap window as the expensive part: the shorter the window, the faster your response, and the more consumers must be automated rather than notified by email.</p>
+<h2>What to ask the team on Monday</h2>
+<ul><li>Which keys can we rotate today without a maintenance window, and which need a change request?</li><li>Where is a key pinned as a single value: build scripts, container images, mirror configs, hardware?</li><li>If a registry we consume rotated its signing key tomorrow, what breaks, and who would notice?</li><li>When we last rotated, how long did it actually take end to end?</li></ul>
+<p>The strongest counter-argument is that most organisations do not run a registry, so this is a vendor problem. That is half right and useless. You consume registries, and you are yourself a trust anchor for everyone downstream of your software. The Erlang case matters because the advisory documented the failure mechanism in public, not because Elixir is unusual.</p>
+<p>The asymmetry to hold onto is this: an attacker&#x27;s window closes when you patch, but your exposure closes when the anchor changes. Patching is a sprint you have rehearsed. Rotation is a migration you probably have not, and the incident is a bad time to discover the difference.</p>
+  </article>
+  <section class="sources">
+    <h2>// SOURCES</h2>
+    <ul>
+      <li><a href="https://hex.pm/blog/security-incident-on-hexpm" target="_blank" rel="noopener">Security incident on hex.pm</a> · Hex.pm</li>
+      <li><a href="https://cna.erlef.org/cves/CVE-2026-129514.html" target="_blank" rel="noopener">CVE-2026-129514 — Unauthenticated RCE through struct values in Erlang term request bodies</a> · Erlang Ecosystem Foundation CNA</li>
+      <li><a href="https://cna.erlef.org/cves/CVE-2026-130411.html" target="_blank" rel="noopener">CVE-2026-130411 — Code execution through deserialization of pagination cursors in flop</a> · Erlang Ecosystem Foundation CNA</li>
+      <li><a href="https://cna.erlef.org/cves/CVE-2026-124283.html" target="_blank" rel="noopener">CVE-2026-124283 — Code execution and SQL injection via struct-wrapped values in Ash</a> · Erlang Ecosystem Foundation CNA</li>
+      <li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-hexpm-registry-server-compromise-20261125/" target="_blank" rel="noopener">Hex.pm Registry Server Compromise: When the Registry Is the Target</a> · Cloud Security Alliance</li>
+    </ul>
+  </section>
+  <a class="back-link" href="./">&larr; all articles</a>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script src="../assets/site.js"></script>
+</body>
+</html>
