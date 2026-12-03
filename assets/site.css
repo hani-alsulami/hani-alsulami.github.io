@@ -165,3 +165,25 @@ footer.site{margin-top:100px;border-top:1px solid var(--line);padding:28px 0 40p
   .sources{padding:22px 20px}
   .back-link{width:100%;justify-content:center}
 }
+
+/* Arabic reading mode (articles) */
+.lang-toggle{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(53,199,214,.45);background:rgba(53,199,214,.1);color:var(--text);font:500 14px/1 'IBM Plex Sans Arabic','Inter',system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s,transform .2s}
+.lang-toggle:hover{background:rgba(53,199,214,.18);border-color:var(--cyan);transform:translateY(-1px)}
+.lang-toggle svg{color:var(--cyan);flex:none}
+.lang-toggle[aria-pressed="true"]{font-family:'Inter',system-ui,sans-serif}
+.lang-toggle.busy{opacity:.6;cursor:progress}
+.lang-ar main.page{font-family:'IBM Plex Sans Arabic','Inter',system-ui,sans-serif}
+.lang-ar main.page h1,.lang-ar main.page .case h3,.lang-ar .prose h2,.lang-ar .prose h3,.lang-ar .prose h4,.lang-ar .sources h2{font-family:'IBM Plex Sans Arabic','Space Grotesk',system-ui,sans-serif;letter-spacing:0}
+.lang-ar main.page h1{line-height:1.35}
+.lang-ar main.page .section-tag,.lang-ar .article-meta{font-family:'IBM Plex Sans Arabic','JetBrains Mono',monospace;letter-spacing:0}
+.lang-ar .section-tag .t,.lang-ar .article-meta span:first-child,.lang-ar .article-meta .tag{font-family:'JetBrains Mono',monospace}
+.lang-ar .article-meta span:first-child,.lang-ar .case .ts{direction:ltr;unicode-bidi:isolate;text-align:right}
+.lang-ar .prose{font-size:17px;line-height:1.95}
+.lang-ar .prose h2::before{content:"## ";direction:ltr;unicode-bidi:isolate}
+.lang-ar .prose ul,.lang-ar .prose ol{margin:0 22px 18px 0}
+.lang-ar .prose blockquote{border-left:none;border-right:2px solid var(--amber-dim);padding-left:0;padding-right:16px}
+.lang-ar .prose code,.lang-ar .prose pre,.lang-ar .prose figure,.lang-ar .sources ul,.lang-ar .article-meta .tag,.lang-ar .section-tag .t{direction:ltr;unicode-bidi:isolate}
+.lang-ar .sources ul{text-align:left}
+.ar-note{font-size:13.5px;color:var(--dim);margin:-24px 0 36px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);border-right:3px solid var(--cyan);background:rgba(13,20,32,.7);max-width:68ch}
+.ar-note.warn{border-right-color:var(--amber-warn)}
+@media (max-width:640px){.lang-toggle{height:42px;padding:0 12px}}
