@@ -1,5 +1,11 @@
 [
   {
+    "slug": "your-agent-refused-the-trap-it-ran-the-code-anyway",
+    "title": "Your Agent Refused the Trap. It Ran the Code Anyway.",
+    "date": "2026-12-03",
+    "description": "ARTEX research shows agents that refuse hostile instructions still run hostile code. The boundary that matters is the agent runtime, not the prompt."
+  },
+  {
     "slug": "software-supply-chain-security-trust-anchor-rotation",
     "title": "Software Supply Chain Security: The Key You Never Rotated",
     "date": "2026-12-01",
