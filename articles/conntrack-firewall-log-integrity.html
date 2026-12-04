@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23070b12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%231d4b55%22%20stroke-width%3D%223%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2335c7d6%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2217%22%20y%3D%2229%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M24%2029v-6a8%208%200%200%201%2016%200v6%22%2F%3E%3Cpath%20d%3D%22M32%2037.5v4.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
+<title>Your Firewall Logged UDP/53. The Payload Went to 9999. — Hani Alsulami</title>
+<meta name="description" content="CVE-2026-139281 bends Netfilter conntrack and the firewall log at once. A triage rule for exposure, reboot order and log integrity.">
+<link rel="canonical" href="https://hani-alsulami.github.io/articles/conntrack-firewall-log-integrity.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Your Firewall Logged UDP/53. The Payload Went to 9999.">
+<meta property="og:description" content="CVE-2026-139281 bends Netfilter conntrack and the firewall log at once. A triage rule for exposure, reboot order and log integrity.">
+<meta property="og:url" content="https://hani-alsulami.github.io/articles/conntrack-firewall-log-integrity.html">
+<meta property="article:published_time" content="2026-12-04">
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  .case-list{ display:flex; flex-direction:column; }
+  .case{ display:grid; grid-template-columns:110px 1fr; gap:28px; padding:28px 0; border-bottom:1px solid var(--line); }
+  .case:last-child{ border-bottom:none; }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:10px; } }
+  .case .ts{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--text-faint); padding-top:3px; }
+  .case .sev{ display:inline-block; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; }
+  .sev.high{ background:rgba(229,72,77,0.12); color:var(--red); border:1px solid rgba(229,72,77,0.3); }
+  .sev.med{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
+  .case h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin-bottom:8px; }
+  .case p{ color:var(--text-dim); font-size:14.5px; max-width:64ch; margin-bottom:10px; }
+  .case .src{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--amber); }
+  .case .src:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .article-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:40px; display:flex; gap:18px; flex-wrap:wrap; }
+  .article-meta .tag{ color:var(--amber); }
+  .prose{ max-width:68ch; font-size:16px; }
+  .prose h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:21px; font-weight:600; margin:44px 0 14px; }
+  .prose h2::before{ content:"## "; color:var(--amber-dim); }
+  .prose h3, .prose h4{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin:30px 0 10px; }
+  .prose p{ margin-bottom:18px; color:#c3d3dc; }
+  .prose ul, .prose ol{ margin:0 0 18px 22px; color:#c3d3dc; }
+  .prose li{ margin-bottom:6px; }
+  .prose a{ color:var(--amber); border-bottom:1px solid var(--amber-dim); }
+  .prose code{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:0.9em; background:var(--bg-panel); border:1px solid var(--line); padding:1px 6px; border-radius:3px; }
+  .prose blockquote{ border-left:2px solid var(--amber-dim); padding-left:16px; color:var(--text-dim); margin:0 0 18px; }
+  .sources{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); max-width:68ch; }
+  .sources h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:12px; font-weight:500; }
+  .sources li{ list-style:none; font-size:13.5px; color:var(--text-dim); margin-bottom:8px; }
+  .sources a{ color:var(--amber); }
+  .sources a:hover{ text-decoration:underline; }
+  .case h3 a:hover{ color:var(--amber); }
+
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="../index.html" class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span>Hani Alsulami</a>
+    <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="lang-toggle" id="langToggle" type="button" lang="ar" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lt-text">العربية</span></button>
+      <a class="cta" href="../index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="site-menu" id="siteMenu">
+  <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+  </ul>
+</div>
+
+<main class="page">
+  <div class="section-tag"><span class="t">[2026-12-04]</span> ARTICLE — Threat intelligence and defense</div>
+  <h1 style="font-size:clamp(28px,4.4vw,44px)">Your Firewall Logged UDP/53. The Payload Went to 9999.</h1>
+  <div class="article-meta"><span>4 Dec 2026</span><span>6 min read</span><span class="tag">#linuxkernel #conntrack #vulnerabilitymanagement #IPv6 #detectionengineering #incidentresponse</span></div>
+  <article class="prose">
+<p>Most teams will handle CVE-2026-139281 as a patching task. The patch is the easy half. The harder half is that the same flaw can make the firewall&#x27;s record of what happened unreliable, and that log is the artefact you reach for first when something goes wrong.</p>
+<p>The bug sits in the Linux kernel&#x27;s Netfilter connection tracking. <code>find_prev_fhdr()</code> returns the offset of the Next Header field before an IPv6 Fragment header through an <code>int</code> pointer, but stores the offset in a <code>u8</code> local. An extension header chain can push that field beyond byte 255, so the offset wraps before it is saved in the fragment queue. Reassembly later uses the wrapped value to update the preceding Next Header field, which overwrites another byte in the IPv6 header chain. In the CVE&#x27;s own example, conntrack then parses a different transport tuple from the one IPv6 local delivery uses: a two-fragment packet can be recorded as UDP destination port 53 while its payload is delivered to UDP port 9999.</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1168" width="100%" role="img" aria-label="Figure 1 — How a conntrack bypass hides in the log (author-drawn, from CVE-2026-139281)" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="1168" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 1 — How a conntrack bypass hides in the log (author-drawn, fro…</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">Attacker sends crafted IPv6 fragments</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">two fragments, long extension header chain</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">Next Header offset passes byte 255</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">chain pushes field beyond u8 range</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">Offset wraps before it is saved</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">find_prev_fhdr() stores it in a u8 local</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Reassembly writes wrong Next Header</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">another byte in header chain overwritten</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">conntrack records tuple A</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">logged as UDP destination port 53</text><line x1="220.0" y1="606" x2="220.0" y2="640" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="646" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="678" font-size="17" font-weight="600" fill="#dbe5ec">Local delivery uses tuple B</text><text x="60" y="702" font-size="13.5" fill="#8fa3b0">payload reaches UDP port 9999</text><line x1="220.0" y1="720" x2="220.0" y2="754" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="760" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="792" font-size="17" font-weight="600" fill="#dbe5ec">Firewall log shows allowed UDP/53</text><text x="60" y="816" font-size="13.5" fill="#8fa3b0">no alert, restricted service reached</text><line x1="220.0" y1="834" x2="220.0" y2="868" stroke="#f87171" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="874" width="680" height="264" rx="14" fill="none" stroke="#f87171" stroke-dasharray="6 6"/><text x="60" y="906" font-size="14" font-weight="600" fill="#f87171">EACH CRAFTED FRAGMENT LOGS A DIFFERENT ALLOWED TUPLE</text><circle cx="78" cy="940" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="945" font-size="13" text-anchor="middle" fill="#dbe5ec">1</text><text x="106" y="945" font-size="15" fill="#dbe5ec">craft fragments</text><circle cx="78" cy="992" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="997" font-size="13" text-anchor="middle" fill="#dbe5ec">2</text><text x="106" y="997" font-size="15" fill="#dbe5ec">wrap offset</text><circle cx="78" cy="1044" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="1049" font-size="13" text-anchor="middle" fill="#dbe5ec">3</text><text x="106" y="1049" font-size="15" fill="#dbe5ec">mis-record tuple</text><circle cx="78" cy="1096" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="1101" font-size="13" text-anchor="middle" fill="#dbe5ec">4</text><text x="106" y="1101" font-size="15" fill="#dbe5ec">reach restricted port</text><path d="M690 1096 C712 1096 712 940 692 940" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#r)"/></svg></figure>
+<p>That last line should change your triage. The packet is delivered to port 9999 and the firewall records port 53. A stateful rule set that permits DNS to that host sees nothing to object to, and neither does the analyst reading the log afterwards. The control that was supposed to enforce the boundary and the evidence that would prove it failed are the same component, and this bug bends both at once.</p>
+<h2>The score is not the decision</h2>
+<p>The CVE record carries CVSS 3.1 score 9.1, Critical, with the vector <code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</code> [1]. Ubuntu&#x27;s security page rates the same CVE priority Medium [3]. Neither number is wrong. They answer different questions, and the gap between them is the useful part.</p>
+<p>Nine-point-one describes one vulnerable host that is reachable and has IPv6 in play. Medium tells you that a distribution vendor, looking at its whole install base, judged that the conditions are not commonly met. Both statements are about populations. The decision that matters is about your estate, and your estate is neither.</p>
+<p>The exposure condition is narrow enough to test and wide enough to check. The host must run stateful Netfilter connection tracking on a path that carries untrusted traffic, and IPv6 must be enabled and reachable on that path. On Kubernetes nodes, NAT gateways, edge reverse proxies and load balancers, both conditions are commonly met by default rather than by a deliberate choice. On an application server behind an IPv6-less perimeter, neither is true.</p>
+<p>The CVE record lists the flaw as present at kernel 2.6.15 and unaffected only from the recent stable branches (5.10.275, 5.15.226, 6.1.193, 6.6.163, 6.12.119, 6.18.65, 7.3.6) [1]. Two decades of kernels affected in principle sounds alarming until you apply the two conditions above. It also means a patched-last-quarter claim says nothing about whether a given build contains this fix.</p>
+<h2>The reboot window is the scarce resource</h2>
+<p>The fix appears to be a one-line type change, but it only takes effect after a kernel reboot. That is where the real cost sits. Emergency kernel reboots consume the one resource a security team cannot manufacture: maintenance windows that the business will actually accept, on hosts that carry production traffic.</p>
+<p>Debian&#x27;s tracker shows the practical shape of this. Bookworm at 6.1.176-1 and trixie at 6.12.117-1 are listed vulnerable, and the security branches at 6.1.192-3 and 6.12.118-1 were still listed vulnerable when the page was last generated [2]. The upstream fix landed in 7.4-rc1 [2], and the CVE record&#x27;s unaffected list starts at 6.1.193 and 6.12.119 [1]. So on a distribution that backports, the package has to move first, and your patch SLA clock cannot start before it does. Measuring &quot;time from upstream commit to your distribution&#x27;s package&quot; is a metric many teams lack and now need, because the gap is what your exposure window really is.</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 676" width="100%" role="img" aria-label="Figure 2 — Exposure triage for a firewall-bypass kernel CVE (author-drawn)" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="676" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 2 — Exposure triage for a firewall-bypass kernel CVE (author-d…</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">1. Runs stateful netfilter conntrack?</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">nftables/iptables, k8s nodes, NAT gateways, edge pr…</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">2. IPv6 enabled and routed to that ho…</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">no IPv6 path, no reachability for this bug</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">3. Distro fixed kernel available?</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">check the distro tracker, not the CVSS score</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Urgent subset: yes, yes, no</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">schedule the kernel reboot here first</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">Everyone else: normal patch cycle</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">record the decision and the evidence</text></svg></figure>
+<h2>The strongest counter-argument</h2>
+<p>The obvious team objection is that this is overthinking a kernel CVE, and that the correct response to a 9.1 remote unauthenticated flaw is to patch everything now. There is real force in that. Emergency reboots of everything are the safe answer when you cannot answer the two exposure questions, and if your inventory cannot tell you which hosts run IPv6, you are in that position whether you like it or not.</p>
+<p>But the counter-argument assumes the reboot is free and the inventory is unknowable. The triage rule above has one precondition: it holds only when inventory can answer the two exposure questions. If it cannot, the rule does not apply, and the correct action is to patch everything reachable.</p>
+<p>That condition is the honest version of the argument. A remote, unauthenticated kernel flaw with public detail is still a patch-now candidate. The evidence angle is a reason to fix logging as well, not a reason to defer the reboot. What the flaw changes is the order in which scarce windows are spent, and only when the hosts that need one can be named.</p>
+<h2>What changes in practice</h2>
+<p>Three things, all cheap.</p>
+<p>Add the exposure question to the vulnerability record, not to the ticket. For every kernel CVE, the fields that matter are whether the host runs stateful conntrack on an untrusted path, and whether IPv6 is enabled and routed to it. If the CMDB cannot answer both, that gap is the finding, and the fallback is patch-everything.</p>
+<p>Measure the distribution lag. Time from upstream fix to a fixed package in your distribution is the real start of the exposure window, and it is invisible in a CVSS-driven dashboard. Debian&#x27;s tracker shows the shape: the upstream fix landed in 7.4-rc1 while the bookworm and trixie security branches were still listed vulnerable [2].</p>
+<p>Treat the log as a control with its own integrity test. If a crafted packet can make conntrack record UDP/53 while delivering to UDP/9999, then a clean firewall log is not proof that nothing crossed the boundary. Ask the detection team one question: if the tuple in the log is wrong, what second source would show the real destination port? If the answer is nothing, that is the gap to close before the next incident rather than after it.</p>
+<p>The uncomfortable part is that the fix for the log is not the fix for the kernel. Patching closes the bypass. It does not restore trust in the records the bypass produced, and it does not tell you whether the bypass was used. Those are separate workstreams, and only one of them sits on the patch SLA clock.</p>
+<p>So the decision rule is: patch the reachable subset first, patch the rest on the normal cycle, and start the log-integrity work now. The next time a firewall log looks clean, a second source that can disagree with it is worth more than a faster reboot.</p>
+  </article>
+  <section class="sources">
+    <h2>// SOURCES</h2>
+    <ul>
+      <li><a href="https://www.cve.org/CVERecord?id=CVE-2026-139281" target="_blank" rel="noopener">CVE-2026-139281 — netfilter: nf_conntrack: avoid truncating IPv6 nexthdr offset</a> · CVE.org (kernel.org CNA)</li>
+      <li><a href="https://security-tracker.debian.org/tracker/CVE-2026-139281" target="_blank" rel="noopener">Debian Security Tracker — CVE-2026-139281</a> · Debian</li>
+      <li><a href="https://ubuntu.com/security/CVE-2026-139281" target="_blank" rel="noopener">Ubuntu security notice — CVE-2026-139281</a> · Canonical</li>
+      <li><a href="https://git.kernel.org/linus/48d522b65fb0ce2bd54f8f5838d77b48afcf1f3e" target="_blank" rel="noopener">kernel.org stable commit 48d522b65fb0ce2bd54f8f5838d77b48afcf1f3e (7.4-rc1)</a> · kernel.org</li>
+    </ul>
+  </section>
+  <a class="back-link" href="./">&larr; all articles</a>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script src="../assets/site.js"></script>
+<script src="../assets/articles-ar.js"></script>
+</body>
+</html>
