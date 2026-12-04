@@ -1,5 +1,11 @@
 [
   {
+    "slug": "conntrack-firewall-log-integrity",
+    "title": "Your Firewall Logged UDP/53. The Payload Went to 9999.",
+    "date": "2026-12-04",
+    "description": "CVE-2026-139281 bends Netfilter conntrack and the firewall log at once. A triage rule for exposure, reboot order and log integrity."
+  },
+  {
     "slug": "your-agent-refused-the-trap-it-ran-the-code-anyway",
     "title": "Your Agent Refused the Trap. It Ran the Code Anyway.",
     "date": "2026-12-03",
