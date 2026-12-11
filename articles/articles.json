@@ -1,5 +1,11 @@
 [
   {
+    "slug": "week-2026-49-unauthenticated-admin-access-to-an-api-management-plane-what-a-kev-entry-means-for-your-api-estate",
+    "title": "A Cloud KEV Is Not a Patch Ticket",
+    "date": "2026-12-11",
+    "description": "CVE-2026-139934 shows why a cloud-service KEV needs credential rotation and forensic triage, not just a vendor fix. A decision rule for CISOs."
+  },
+  {
     "slug": "conntrack-firewall-log-integrity",
     "title": "Your Firewall Logged UDP/53. The Payload Went to 9999.",
     "date": "2026-12-04",
