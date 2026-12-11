@@ -69,6 +69,7 @@
     original.forEach(function (html, el) { el.innerHTML = html; });
     original.clear();
     main.removeAttribute('dir');
+    main.querySelectorAll('[dir]').forEach(function (el) { el.removeAttribute('dir'); });
     main.removeAttribute('lang');
     document.documentElement.classList.remove('lang-ar');
     var n = document.getElementById('arNote'); if (n) n.remove();
@@ -108,7 +109,7 @@
         text(a, t.title);
         text(c.querySelector('p'), t.description || '');
         text(c.querySelector('.src'), UI.read);
-        keep(c); c.setAttribute('dir', 'rtl');
+        c.setAttribute('dir', 'rtl');  // not kept: its children are restored one by one
       });
     }));
   }
@@ -148,4 +149,11 @@
   });
 
   if (stored() === 'ar') apply(true); else label(false);
+
+  // a page brought back with the browser's Back button keeps its old state: match the saved choice again
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var ar = stored() === 'ar';
+    if (ar !== document.documentElement.classList.contains('lang-ar')) apply(ar);
+  });
 })();
