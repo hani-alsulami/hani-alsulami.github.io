@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23070b12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%231d4b55%22%20stroke-width%3D%223%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2335c7d6%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2217%22%20y%3D%2229%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M24%2029v-6a8%208%200%200%201%2016%200v6%22%2F%3E%3Cpath%20d%3D%22M32%2037.5v4.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
+<title>A Cloud KEV Is Not a Patch Ticket — Hani Alsulami</title>
+<meta name="description" content="CVE-2026-139934 shows why a cloud-service KEV needs credential rotation and forensic triage, not just a vendor fix. A decision rule for CISOs.">
+<link rel="canonical" href="https://hani-alsulami.github.io/articles/week-2026-49-unauthenticated-admin-access-to-an-api-management-plane-what-a-kev-entry-means-for-your-api-estate.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="A Cloud KEV Is Not a Patch Ticket">
+<meta property="og:description" content="CVE-2026-139934 shows why a cloud-service KEV needs credential rotation and forensic triage, not just a vendor fix. A decision rule for CISOs.">
+<meta property="og:url" content="https://hani-alsulami.github.io/articles/week-2026-49-unauthenticated-admin-access-to-an-api-management-plane-what-a-kev-entry-means-for-your-api-estate.html">
+<meta property="article:published_time" content="2026-12-11">
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  .case-list{ display:flex; flex-direction:column; }
+  .case{ display:grid; grid-template-columns:110px 1fr; gap:28px; padding:28px 0; border-bottom:1px solid var(--line); }
+  .case:last-child{ border-bottom:none; }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:10px; } }
+  .case .ts{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--text-faint); padding-top:3px; }
+  .case .sev{ display:inline-block; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; }
+  .sev.high{ background:rgba(229,72,77,0.12); color:var(--red); border:1px solid rgba(229,72,77,0.3); }
+  .sev.med{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
+  .case h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin-bottom:8px; }
+  .case p{ color:var(--text-dim); font-size:14.5px; max-width:64ch; margin-bottom:10px; }
+  .case .src{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--amber); }
+  .case .src:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .article-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:40px; display:flex; gap:18px; flex-wrap:wrap; }
+  .article-meta .tag{ color:var(--amber); }
+  .prose{ max-width:68ch; font-size:16px; }
+  .prose h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:21px; font-weight:600; margin:44px 0 14px; }
+  .prose h2::before{ content:"## "; color:var(--amber-dim); }
+  .prose h3, .prose h4{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin:30px 0 10px; }
+  .prose p{ margin-bottom:18px; color:#c3d3dc; }
+  .prose ul, .prose ol{ margin:0 0 18px 22px; color:#c3d3dc; }
+  .prose li{ margin-bottom:6px; }
+  .prose a{ color:var(--amber); border-bottom:1px solid var(--amber-dim); }
+  .prose code{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:0.9em; background:var(--bg-panel); border:1px solid var(--line); padding:1px 6px; border-radius:3px; }
+  .prose blockquote{ border-left:2px solid var(--amber-dim); padding-left:16px; color:var(--text-dim); margin:0 0 18px; }
+  .sources{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); max-width:68ch; }
+  .sources h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:12px; font-weight:500; }
+  .sources li{ list-style:none; font-size:13.5px; color:var(--text-dim); margin-bottom:8px; }
+  .sources a{ color:var(--amber); }
+  .sources a:hover{ text-decoration:underline; }
+  .case h3 a:hover{ color:var(--amber); }
+
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="../index.html" class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span>Hani Alsulami</a>
+    <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="lang-toggle" id="langToggle" type="button" lang="ar" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lt-text">العربية</span></button>
+      <a class="cta" href="../index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="site-menu" id="siteMenu">
+  <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+  </ul>
+</div>
+
+<main class="page">
+  <div class="section-tag"><span class="t">[2026-12-11]</span> ARTICLE — Cyber defense strategy</div>
+  <h1 style="font-size:clamp(28px,4.4vw,44px)">A Cloud KEV Is Not a Patch Ticket</h1>
+  <div class="article-meta"><span>11 Dec 2026</span><span>5 min read</span><span class="tag">#CISAKEV #credentialrotation #AzureAPIManagement #cloudsecurity #incidentresponse</span></div>
+  <article class="prose">
+<p>Microsoft&#x27;s fix for CVE-2026-139934 is not your remediation. CISA added the flaw to its Known Exploited Vulnerabilities catalog on 4 December 2026, with a due date of 7 December and forensic triage flagged as required [1]. The vulnerability is an incorrect authorization issue (CWE-863) in Microsoft Azure API Management, and CISA&#x27;s note is blunt about the consequence: an unauthenticated attacker can perform administrative operations, including secrets-management operations, on affected instances [1]. The fix is Microsoft&#x27;s to ship. The two things that decide whether you were exposed are yours.</p>
+<p>Read that phrase again. Secrets-management operations. The prize is the keys, tokens, connection strings and backend credentials the gateway holds, and every system those credentials open. The gateway itself is only the door. That is why the KEV entry puts the exposure question on you: &quot;Stakeholders are responsible for evaluating each asset&#x27;s internet exposure&quot; [1]. A gateway you think is internal may not be.</p>
+<h2>Three closures, one ticket</h2>
+<p>A cloud-service KEV has three separate closures, and they belong to different owners.</p>
+<p>The vendor fix is Microsoft&#x27;s. You do not apply it, you cannot schedule it, and you cannot verify it from your side beyond reading the advisory. The credential rotation is yours. The forensic triage is yours. CISA&#x27;s required action for this entry says to apply mitigations per vendor instructions and to follow BOD 26-04 guidance for cloud services, or discontinue use of the product if mitigations are unavailable [1]. It also puts the exposure question on you: &quot;Stakeholders are responsible for evaluating each asset&#x27;s internet exposure&quot; [1].</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 992" width="100%" role="img" aria-label="Figure 1: three closures for a cloud-service KEV, and the rotation loop that is easy to get wrong" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="992" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 1: three closures for a cloud-service KEV, and the rotation lo…</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">KEV added (CVE-2026-139934)</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">4 Dec 2026, due 7 Dec, forensic triage Yes</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">Vendor fix (Microsoft&#x27;s)</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">APIM Classic mitigation; you do not apply it</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">Credential rotation (yours)</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">at the issuer, not only in the gateway</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Forensic triage (yours)</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">what did the admin access touch?</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">Closure</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">only when all three are done</text><line x1="220.0" y1="606" x2="220.0" y2="640" stroke="#f87171" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="646" width="680" height="316" rx="14" fill="none" stroke="#f87171" stroke-dasharray="6 6"/><text x="60" y="678" font-size="14" font-weight="600" fill="#f87171">ROTATION LOOP (MICROSOFT&#x27;S STATED ORDER)</text><circle cx="78" cy="712" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="717" font-size="13" text-anchor="middle" fill="#dbe5ec">1</text><text x="106" y="717" font-size="15" fill="#dbe5ec">Create replacement at the issuer</text><circle cx="78" cy="764" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="769" font-size="13" text-anchor="middle" fill="#dbe5ec">2</text><text x="106" y="769" font-size="15" fill="#dbe5ec">Update API Management with the new secret</text><circle cx="78" cy="816" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="821" font-size="13" text-anchor="middle" fill="#dbe5ec">3</text><text x="106" y="821" font-size="15" fill="#dbe5ec">Test the APIs</text><circle cx="78" cy="868" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="873" font-size="13" text-anchor="middle" fill="#dbe5ec">4</text><text x="106" y="873" font-size="15" fill="#dbe5ec">Revoke the old secret at the issuer</text><circle cx="78" cy="920" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="925" font-size="13" text-anchor="middle" fill="#dbe5ec">5</text><text x="106" y="925" font-size="15" fill="#dbe5ec">Verify revocation at the issuer, not in APIM</text><path d="M690 920 C712 920 712 712 692 712" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#r)"/></svg></figure>
+<p>The rotation is where most teams will quietly fail, and Microsoft&#x27;s own guidance says why. In its general guide to rotating credentials in API Management, published 21 November 2026, the safe order is: create the replacement at the issuer, such as the backend service or identity provider; update API Management with the new secret; test your APIs; then revoke the old secret [3]. Then the line that matters: &quot;Updating the value in API Management doesn&#x27;t revoke the old credential at its issuer&quot; [3].</p>
+<p>So a rotation that stops after step two has changed nothing an attacker cares about. The old key still works at the backend. If the attacker copied it during the exposure window, your &quot;rotated&quot; credential is still live, and your ticket says done. The credentials in scope are not just subscription keys. Microsoft&#x27;s list covers named values that contain secrets, backend credentials in headers, query parameters and client certificates, OAuth 2.0 and OpenID Connect client secrets, connection strings for loggers, and credentials written directly into policies [3]. That last one is the one that hides: a hard-coded token in a policy XML is a credential nobody put in a vault.</p>
+<p>The counter-argument is fair, so let me take it seriously. Microsoft fixed the service. New exploitation of the flaw should stop. If the fix is complete and the window was short, why spend a week rotating keys?</p>
+<p>Because the vendor fix closes the door and does not clear the room. It stops the next unauthenticated request. It does not revoke a credential already copied, and it does not tell you whether anyone was inside. The KEV entry flags forensic triage as required for exactly that reason [1]. Patching answers whether the flaw still works. It says nothing about whether anything the admin plane could reach was used in a way you did not authorise. Those are different questions with different evidence, and only one of them is answered by a version check.</p>
+<h2>What to do tomorrow</h2>
+<p>Start with the inventory, because you cannot rotate what you have not found. Azure Service Health has an Impacted Resources tab under Security Advisories that lists resources affected by a security advisory, and it is gated by role: at subscription level, Security reader, Owner or Contributor; at tenant level, Security Admin or Global Admin [4]. If your security team cannot see that tab, that is the first thing to fix, and it is a permissions change, not a project. The same data is available through the listSecurityAdvisoryImpactedResources endpoint if you would rather pull it into your own tooling [4].</p>
+<p>Then ask four questions, in this order.</p>
+<p>Which of our API Management instances are Classic, and which are v2? The KEV scopes the flaw to APIM Classic instances [1]. Do not assume the answer for your estate; confirm it per instance.</p>
+<p>Which credentials did those instances hold, and where is each one issued? Rotation happens at the issuer, so you need the full list of issuers, not just the gateway.</p>
+<p>Who owns rotation for each issuer, and can they show the old secret is revoked? A rotation you cannot evidence is a rotation you cannot close.</p>
+<p>What do the admin-plane audit logs show for the exposure window? Who called the management API, from where, and did anything touch secrets, backends or policies that no change record explains?</p>
+<p>Set two clocks, not one. The KEV due date of 7 December is the clock for rotation and triage, not for a patch you do not control [1]. I would hold the team to a second, internal clock: inventory of affected instances within 24 hours of a cloud-service KEV addition, and a triage answer on admin-plane access within 72 hours. The first clock is CISA&#x27;s. The second is the one that tells you whether you were exposed.</p>
+<p>The uncomfortable part is that this entry is not really about Azure. It is a rehearsal for the next cloud-service KEV, and there will be one. The pattern is now familiar: a vendor fixes a control plane, CISA adds it to the catalog, and the only work left for you is the work that never shows up in a patch report. Teams that measure themselves on patch latency will keep reporting green through it. Teams that measure revocation and triage will know, within a day, whether they were actually exposed. Pick which one you want to be before the next entry lands, because the catalog will not wait for your change process.</p>
+  </article>
+  <section class="sources">
+    <h2>// SOURCES</h2>
+    <ul>
+      <li><a href="https://www.cisa.gov/sites/default/files/csv/known_exploited_vulnerabilities.csv" target="_blank" rel="noopener">CISA Catalog of Known Exploited Vulnerabilities (CVE-2026-139934 entry)</a> · CISA</li>
+      <li><a href="https://www.sophos.com/en-us/vulnerability-advisories/tpc_01m919khyb15rw9ggf9f8hfdx2" target="_blank" rel="noopener">Microsoft Azure API Management vulnerability (CVE-2026-139934) in active exploitation</a> · Sophos X-Ops</li>
+      <li><a href="https://techcommunity.microsoft.com/blog/integrationsonazureblog/rotating-credentials-in-azure-api-management/4575478" target="_blank" rel="noopener">Rotating credentials in Azure API Management</a> · Microsoft Community Hub</li>
+      <li><a href="https://learn.microsoft.com/en-us/azure/service-health/impacted-resources-security" target="_blank" rel="noopener">Impacted resources from Azure security advisories</a> · Microsoft Learn</li>
+      <li><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-139934" target="_blank" rel="noopener">CVE-2026-139934 - Security Update Guide</a> · Microsoft Security Response Center</li>
+    </ul>
+  </section>
+  <a class="back-link" href="./">&larr; all articles</a>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script src="../assets/site.js"></script>
+<script src="../assets/articles-ar.js"></script>
+</body>
+</html>
