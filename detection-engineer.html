@@ -42,6 +42,14 @@
   .mx-status{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--faint);margin-bottom:12px;min-height:16px}
   .mx-source{font-size:13px;color:var(--faint);margin-top:14px}
   .mx-source a{color:var(--dim);border-bottom:1px solid var(--line-2)}
+  .rule-library{margin:48px 0 32px;scroll-margin-top:100px}
+  .rule-library h2{font:600 clamp(24px,4vw,34px) 'Space Grotesk',sans-serif;margin:0 0 16px}
+  .rule-library details{scroll-margin-top:100px;border:1px solid var(--line-2);border-radius:14px;background:var(--card);padding:16px 20px;margin:12px 0;overflow-wrap:anywhere}
+  .rule-library summary{cursor:pointer;font:600 18px/1.5 'Space Grotesk',sans-serif}
+  .rule-library small,.rule-library a{color:var(--cyan);font:12px/1.7 'JetBrains Mono',monospace}
+  .rule-library small{display:block;margin-top:6px}
+  .rule-library p,.rule-library output{font-size:14px;line-height:1.7;color:var(--dim)}
+  .rule-library pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font:13px/1.65 'JetBrains Mono',monospace}
 </style>
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -95,6 +103,48 @@
   <div class="mx-status" id="mxStatus">Loading the matrix…</div>
   <div class="mx-scroll"><div class="mx-grid" id="mxGrid"></div></div>
   <p class="mx-source">Source: MITRE ATT&amp;CK Enterprise, from <a href="https://github.com/mitre-attack/attack-stix-data" target="_blank" rel="noopener">attack-stix-data</a>. ATT&amp;CK® is a registered trademark of The MITRE Corporation.</p>
+
+  <section class="rule-library" id="detection-rules" aria-labelledby="rules-heading">
+    <h2 id="rules-heading">Detection Rules</h2>
+    <div class="mx-tools">
+      <input class="mx-filter" type="search" id="rule-search" aria-label="Search detection rules" placeholder="Search by rule, technique or language">
+      <output id="rule-count" for="rule-search"></output>
+    </div>
+    <!-- HQ:rules:start -->
+    <!-- HQ:rules:end -->
+    <p id="rule-empty">No detection rules have been published yet.</p>
+  </section>
+  <script>
+  (() => {
+    const cards = [...document.querySelectorAll('#detection-rules details[data-rule]')];
+    const search = document.getElementById('rule-search');
+    const empty = document.getElementById('rule-empty');
+    function filter() {
+      const term = search.value.trim().toLowerCase();
+      let count = 0;
+      for (const card of cards) {
+        card.hidden = !card.textContent.toLowerCase().includes(term);
+        if (!card.hidden) count++;
+      }
+      document.getElementById('rule-count').textContent = count + ' of ' + cards.length;
+      empty.hidden = count > 0;
+      if (cards.length) empty.textContent = 'No matching rules. Try another keyword.';
+    }
+    function reveal() {
+      const card = cards.find(item => '#' + item.id === location.hash);
+      if (card) {
+        search.value = '';
+        filter();
+        card.open = true;
+        card.scrollIntoView();
+      }
+    }
+    search.addEventListener('input', filter);
+    window.addEventListener('hashchange', reveal);
+    filter();
+    reveal();
+  })();
+  </script>
 
   <a class="back-link" href="index.html">&larr; back to profile</a>
 </main>
