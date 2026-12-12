@@ -1,5 +1,11 @@
 [
   {
+    "slug": "patched-is-not-fixed-the-identity-server-trap",
+    "title": "Patched Is Not Fixed: The Identity Server Trap",
+    "date": "2026-12-12",
+    "description": "CISA gave agencies three days to close two PingIDM flaws. The vendor's fix needs a config change too, and a version scan cannot see it."
+  },
+  {
     "slug": "week-2026-49-unauthenticated-admin-access-to-an-api-management-plane-what-a-kev-entry-means-for-your-api-estate",
     "title": "A Cloud KEV Is Not a Patch Ticket",
     "date": "2026-12-11",
