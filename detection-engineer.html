@@ -112,7 +112,23 @@
     </div>
     <!-- HQ:rules:start -->
 <!-- Detection library sync (1-4 of 4): managed by HQ -->
-    <!-- HQ:rules:end -->
+    <details id="rule-585824cd1d142169641c" data-rule="rule-585824cd1d142169641c"><summary>AI agent Pentest-AI: cred signature (IOC-359)<small>LUCENE · high · v1</small></summary><p>fixed benign account used by the authentication bypass oracle; sent only when the corresponding probe runs and the target exposes the matching endpoint (registration, login or password reset)
+
+Stage: verify - authentication bypass oracle. Framework source: engine/oracles.py:1765.
+From Raven-Gt ai-agent-attack-signatures (IOC-359, tier 1), MIT, Copyright (c) 2026 ai-agent-attack-signatures contributors.</p><a href="https://attack.mitre.org/techniques/T1190/">T1190 Exploit Public-Facing Application</a> <a href="https://github.com/Raven-Gt/ai-agent-attack-signatures">Source</a><pre><code>http.request.body.content:/.*ptai-no-such-user-9z7q\@example\.invalid.*/</code></pre><p>False positives · Authorised testing with the same framework. The authors saw no hits on 9.9M real requests; measure on your own traffic before alerting.</p></details>
+<details id="rule-f9395f40435c4b7a823f" data-rule="rule-f9395f40435c4b7a823f"><summary>AI agent NeuroSploit: path signature (IOC-613)<small>LUCENE · medium · v1</small></summary><p>fixed soft-404 baseline probe: GET &lt;target&gt;/nrsplt_baseline_404_check_9x7 (contributed by the upstream maintainer, issue #1)
+
+Stage: recon - soft-404 baseline. Framework source: neurosploit-rs/crates/harness/src/probe.rs:415.
+From Raven-Gt ai-agent-attack-signatures (IOC-613, tier 1), MIT, Copyright (c) 2026 ai-agent-attack-signatures contributors.</p><a href="https://attack.mitre.org/techniques/T1595/">T1595 Active Scanning</a> <a href="https://github.com/Raven-Gt/ai-agent-attack-signatures">Source</a><pre><code>url.original:/.*\/nrsplt_baseline_404_check_9x7.*/</code></pre><p>False positives · Authorised testing with the same framework. The authors saw no hits on 9.9M real requests; measure on your own traffic before alerting.</p></details>
+<details id="rule-161f392fc7da99699455" data-rule="rule-161f392fc7da99699455"><summary>AI agent raptor: payload signature (IOC-451)<small>LUCENE · high · v1</small></summary><p>benign value used when mining hidden parameters with differential analysis
+
+Stage: recon - hidden parameter mining. Framework source: packages/web/discovery/param_mining.py:52.
+From Raven-Gt ai-agent-attack-signatures (IOC-451, tier 1), MIT, Copyright (c) 2026 ai-agent-attack-signatures contributors.</p><a href="https://attack.mitre.org/techniques/T1190/">T1190 Exploit Public-Facing Application</a> <a href="https://github.com/Raven-Gt/ai-agent-attack-signatures">Source</a><pre><code>http.request.body.content:/.*raptorparam1.*/</code></pre><p>False positives · Authorised testing with the same framework. The authors saw no hits on 9.9M real requests; measure on your own traffic before alerting.</p></details>
+<details id="rule-4c1a1cd1f0f9a896befa" data-rule="rule-4c1a1cd1f0f9a896befa"><summary>AI agent raptor: payload signature (IOC-450)<small>LUCENE · high · v1</small></summary><p>benign baseline value for email/mail style parameters
+
+Stage: exploit - injection baseline comparison. Framework source: packages/web/fuzzer.py:693.
+From Raven-Gt ai-agent-attack-signatures (IOC-450, tier 1), MIT, Copyright (c) 2026 ai-agent-attack-signatures contributors.</p><a href="https://attack.mitre.org/techniques/T1190/">T1190 Exploit Public-Facing Application</a> <a href="https://github.com/Raven-Gt/ai-agent-attack-signatures">Source</a><pre><code>http.request.body.content:/.*raptor\@example\.invalid.*/</code></pre><p>False positives · Authorised testing with the same framework. The authors saw no hits on 9.9M real requests; measure on your own traffic before alerting.</p></details>
+<!-- HQ:rules:end -->
     <p id="rule-empty">No detection rules have been published yet.</p>
   </section>
   <script>
