@@ -204,6 +204,53 @@
   <div class="hunt-list" id="huntRecipes">
 
     <div class="hunt" data-reveal>
+      <div class="tid">T1190 · T1078 · T1552.001 · T1486<span class="sub">FortiGate Edge</span></div>
+      <div>
+        <h3>HNT-0006 FortiGate edge admin compromise pre-ransomware (TI-0017)</h3>
+        <div class="field"><b>Hypothesis</b>If the FortiGate ransomware actor (TI-0017) compromised our FortiGate edge firewalls, we would see FortiGate admin logins from unusual sources, config changes, new local admin accounts or API tokens, config export downloads, and unusual outbound traffic from the firewall management plane.</div>
+        <div class="field"><b>ATT&amp;CK</b><a href="https://attack.mitre.org/techniques/T1190/">T1190 Exploit Public-Facing Application</a> · <a href="https://attack.mitre.org/techniques/T1078/">T1078 Valid Accounts</a> · <a href="https://attack.mitre.org/techniques/T1552/001/">T1552.001 Unsecured Credentials: Credentials In Files</a> · <a href="https://attack.mitre.org/techniques/T1486/">T1486 Data Encrypted for Impact</a></div>
+        <div class="field"><b>Data source</b>FortiGate config/audit logs; Elastic Security; Elastic Defend EDR; ExtraHop NDR; Netskope</div>
+        <div class="field"><b>Hunt steps</b></div>
+        <ol>
+          <li><b>1. Scope firewall estate and exposure.</b> Data source: FortiGate config / CMDB inventory.
+            <details class="elastic-query"><summary>CLI</summary><pre><code>show system interface | grep -A5 management; show firewall addrgrp; confirm sslvpn listen interface scope</code></pre></details>
+            Expect: True finding: management interface or SSL-VPN reachable from internet. Normal: internal-only management, no hits.</li>
+          <li><b>2. Find admin/SSL-VPN logins from new ASNs or geos.</b> Data source: FortiGate event log (forward to ArcSight ESM / Elastic Security).
+            <details class="elastic-query"><summary>KQL</summary><pre><code>event.category:authentication AND network.product:"fortigate" AND event.action:"admin-login"</code></pre></details>
+            Expect: True finding: admin login from new country/ASN or at 03:00 local. Normal: named netadmins from jump hosts, business hours.</li>
+          <li><b>3. FortiGate config-change and object-create events.</b> Data source: Elastic Security: logs-fortigate-* (or ArcSight event categories).
+            <details class="elastic-query"><summary>ES|QL</summary><pre><code>FROM logs-fortigate-*
+| WHERE event.dataset == "fortigate.event" AND (message LIKE "*config*" OR message LIKE "*set admin*" OR message LIKE "*api-key*" OR message LIKE "*backup*")
+| KEEP source.ip, user.name, message, @timestamp
+| SORT @timestamp DESC</code></pre></details>
+            Expect: True finding: config change or export by account that never changed config before. Normal: scheduled changes with change tickets.</li>
+          <li><b>4. Check for new local admins and API users on FortiGate.</b> Data source: FortiGate CLI (manual check; log to ArcSight/Elastic).
+            <details class="elastic-query"><summary>CLI</summary><pre><code>show system admin; show system api-user; show firewall address</code></pre></details>
+            Expect: True finding: admin created near odd login time, or api key with wide trusthost range. Normal: known admin accounts.</li>
+          <li><b>5. Outbound sessions sourced FROM firewall management IP.</b> Data source: FortiGate firewall session logs in Elastic Security.
+            <details class="elastic-query"><summary>ES|QL</summary><pre><code>FROM logs-fortigate-*
+| WHERE event.dataset == "fortigate.traffic" AND source.ip IN (fortigate_mgmt_ips)
+| STATS count() BY destination.ip, destination.port, network.application
+| SORT count() DESC
+| LIMIT 20</code></pre></details>
+            Expect: True finding: firewall-initiated sessions to raw-IP hosts, VPS ASNs, or unknown 443/8443 endpoints. Normal: NTP/DNS/FortiGuard updates to known Fortinet destinations.</li>
+          <li><b>6. SSL-VPN credential-stuffing and MFA fatigue patterns.</b> Data source: Elastic Security (or ArcSight): auth events for SSL-VPN users.
+            <details class="elastic-query"><summary>ES|QL</summary><pre><code>FROM logs-fortigate-*
+| WHERE event.dataset == "fortigate.event" AND event.action == "sslvpn-login"
+| STATS count_failure=COUNT(*) BY user.name, source.ip
+| WHERE count_failure > 10
+| SORT count_failure DESC</code></pre></details>
+            Expect: True finding: 10+ failed logins then success for one user, or VPN user with MFA prompt anomalies. Normal: occasional single typos, MFA-enforced.</li>
+          <li><b>7. Triage: correlate firewall change with internal ransomware staging.</b> Data source: ExtraHop NDR.
+            <details class="elastic-query"><summary>EQL</summary><pre><code>network where destination.port in (443, 8443, 445, 3389) and source.ip in ($fortigate_managed_range)</code></pre></details>
+            Expect: True finding: single internal IP pulling many GB outbound or tunnel-like flows after firewall-change event. Normal: backup windows, known update traffic.</li>
+        </ol>
+        <div class="field"><b>Outcome</b>Inconclusive.</div>
+        <div class="field"><b>Recommendations</b>None recorded.</div>
+      </div>
+    </div>
+
+    <div class="hunt" data-reveal>
       <div class="tid">T1583.006<span class="sub">Elastic Security</span></div>
       <div>
         <h3>Power BI links in phishing delivery</h3>
