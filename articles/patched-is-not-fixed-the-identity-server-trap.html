@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2213%22%20fill%3D%22%23070b12%22%2F%3E%3Crect%20x%3D%221.5%22%20y%3D%221.5%22%20width%3D%2261%22%20height%3D%2261%22%20rx%3D%2211.5%22%20fill%3D%22none%22%20stroke%3D%22%231d4b55%22%20stroke-width%3D%223%22%2F%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2335c7d6%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2217%22%20y%3D%2229%22%20width%3D%2230%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M24%2029v-6a8%208%200%200%201%2016%200v6%22%2F%3E%3Cpath%20d%3D%22M32%2037.5v4.5%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2252.5%22%20cy%3D%2212.5%22%20r%3D%224.5%22%20fill%3D%22%233ecf8e%22%2F%3E%3C%2Fsvg%3E">
+<title>Patched Is Not Fixed: The Identity Server Trap — Hani Alsulami</title>
+<meta name="description" content="CISA gave agencies three days to close two PingIDM flaws. The vendor&#x27;s fix needs a config change too, and a version scan cannot see it.">
+<link rel="canonical" href="https://hani-alsulami.github.io/articles/patched-is-not-fixed-the-identity-server-trap.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Patched Is Not Fixed: The Identity Server Trap">
+<meta property="og:description" content="CISA gave agencies three days to close two PingIDM flaws. The vendor&#x27;s fix needs a config change too, and a version scan cannot see it.">
+<meta property="og:url" content="https://hani-alsulami.github.io/articles/patched-is-not-fixed-the-identity-server-trap.html">
+<meta property="article:published_time" content="2026-12-12">
+<meta name="theme-color" content="#070b12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  .case-list{ display:flex; flex-direction:column; }
+  .case{ display:grid; grid-template-columns:110px 1fr; gap:28px; padding:28px 0; border-bottom:1px solid var(--line); }
+  .case:last-child{ border-bottom:none; }
+  @media (max-width:640px){ .case{ grid-template-columns:1fr; gap:10px; } }
+  .case .ts{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--text-faint); padding-top:3px; }
+  .case .sev{ display:inline-block; margin-top:8px; font-family:'JetBrains Mono', ui-monospace, monospace; font-size:10px; padding:3px 8px; border-radius:3px; }
+  .sev.high{ background:rgba(229,72,77,0.12); color:var(--red); border:1px solid rgba(229,72,77,0.3); }
+  .sev.med{ background:rgba(53,199,214,0.1); color:var(--amber); border:1px solid rgba(53,199,214,0.3); }
+  .case h3{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin-bottom:8px; }
+  .case p{ color:var(--text-dim); font-size:14.5px; max-width:64ch; margin-bottom:10px; }
+  .case .src{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:11.5px; color:var(--amber); }
+  .case .src:hover{ text-decoration:underline; }
+  a:focus-visible, button:focus-visible{ outline:2px solid var(--amber); outline-offset:3px; }
+  .article-meta{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:12px; color:var(--text-faint); margin-bottom:40px; display:flex; gap:18px; flex-wrap:wrap; }
+  .article-meta .tag{ color:var(--amber); }
+  .prose{ max-width:68ch; font-size:16px; }
+  .prose h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:21px; font-weight:600; margin:44px 0 14px; }
+  .prose h2::before{ content:"## "; color:var(--amber-dim); }
+  .prose h3, .prose h4{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:16.5px; font-weight:600; margin:30px 0 10px; }
+  .prose p{ margin-bottom:18px; color:#c3d3dc; }
+  .prose ul, .prose ol{ margin:0 0 18px 22px; color:#c3d3dc; }
+  .prose li{ margin-bottom:6px; }
+  .prose a{ color:var(--amber); border-bottom:1px solid var(--amber-dim); }
+  .prose code{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:0.9em; background:var(--bg-panel); border:1px solid var(--line); padding:1px 6px; border-radius:3px; }
+  .prose blockquote{ border-left:2px solid var(--amber-dim); padding-left:16px; color:var(--text-dim); margin:0 0 18px; }
+  .sources{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); max-width:68ch; }
+  .sources h2{ font-family:'JetBrains Mono', ui-monospace, monospace; font-size:13px; color:var(--text-faint); letter-spacing:0.5px; margin-bottom:12px; font-weight:500; }
+  .sources li{ list-style:none; font-size:13.5px; color:var(--text-dim); margin-bottom:8px; }
+  .sources a{ color:var(--amber); }
+  .sources a:hover{ text-decoration:underline; }
+  .case h3 a:hover{ color:var(--amber); }
+
+</style>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+
+<div class="bg-fx" aria-hidden="true"><div class="glow a"></div><div class="glow b"></div></div>
+
+<header class="site">
+  <div class="wrap nav">
+    <a href="../index.html" class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg></span>Hani Alsulami</a>
+    <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+    </ul>
+    <div class="nav-right">
+      <button class="lang-toggle" id="langToggle" type="button" lang="ar" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lt-text">العربية</span></button>
+      <a class="cta" href="../index.html#contact">Contact</a>
+      <button class="site-toggle" id="siteToggle" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+<div class="site-menu" id="siteMenu">
+  <ul>
+      <li><a href="../index.html#about">About</a></li>
+      <li><a href="../threat-hunting.html">Threat hunting</a></li>
+      <li><a href="../detection-engineer.html">Detection eng.</a></li>
+      <li><a href="../research.html">Casework</a></li>
+      <li><a href="../saudi-cyber-regulation.html">Defense Function</a></li>
+      <li><a href="./" class="active" aria-current="page">Articles</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+  </ul>
+</div>
+
+<main class="page">
+  <div class="section-tag"><span class="t">[2026-12-12]</span> ARTICLE — Vulnerability Management</div>
+  <h1 style="font-size:clamp(28px,4.4vw,44px)">Patched Is Not Fixed: The Identity Server Trap</h1>
+  <div class="article-meta"><span>12 Dec 2026</span><span>6 min read</span><span class="tag">#PingIDM #CISAKEV #vulnerabilitymanagement #identity #BOD26-04</span></div>
+  <article class="prose">
+<p>On 4 December 2026, CISA added two PingIDM vulnerabilities to its Known Exploited Vulnerabilities catalog and set a due date of 7 December. CVE-2026-80325 and CVE-2026-80326 both let a user who can already authenticate reach past their own permissions, and one of them runs arbitrary scripts on the identity server. That three-day window has since closed. The part worth your attention was never the deadline; it sits in the vendor&#x27;s own remediation text. One sourcing caveat before we go on: the KEV entry and the vendor advisory below were read from public mirrors because cisa.gov and Ping&#x27;s support site were not retrievable when this was written. The CVE records and the NVD scores were read directly.</p>
+<p>For CVE-2026-80325, the CVE record names fixed versions 8.1.2, 8.0.3 and 7.5.4, then adds a sentence that should stop any change manager: new installations of those versions are unaffected by default, but upgrading to one of them also requires a configuration update [1][2]. Read that again. The binary is fixed. The deployment is not. An upgraded server that carries its old access configuration forward can stay exploitable, and nothing in a version scan will tell you.</p>
+<p>That is the trap. When a fix spans code and configuration, &quot;patched&quot; stops being a property of the software and becomes a property of the deployment. Your scanner reports the version string. The version string is now green. The asset is still open.</p>
+<h2>What the fix actually changes</h2>
+<p>PingIDM is the identity governance and provisioning engine that Ping Identity inherited from ForgeRock, and it sits in a different place from an access manager. An access manager decides whether a session is allowed. An identity management engine decides which accounts and entitlements exist in the first place, and it holds connector credentials for the systems it provisions [3]. That is why a flaw here has a wider blast radius than a flaw in a single application.</p>
+<p>CVE-2026-80325 is CWE-732, incorrect permission assignment for a critical resource. An authenticated user can abuse policy object validation to execute arbitrary scripts on the IDM server [1][4]. Ping scores it 9.3 under CVSS 4.0; NVD scores it 9.9 under CVSS 3.1 [3][4]. CVE-2026-80326 is CWE-281, improper preservation of permissions. A lower-privileged user can bypass field-level access controls by copying a managed object instead of editing it, which can lead to elevated privileges [2][4]. Ping scores that one 9.3 under CVSS 4.0 and NVD scores it 8.8 under CVSS 3.1 [3][4].</p>
+<p>The public CVE record confirms only that the fixed releases exist and that upgrading to one of them also requires a configuration update [1][2]. What that configuration change actually is does not appear in any public source I could retrieve, so treat every detail of it as unverified until Ping&#x27;s customer advisory confirms it. The specific default access rules, and the vendor&#x27;s instruction about reusing an existing access file, were not retrievable from a public source. Treat those details as unverified and ask Ping for the current customer advisory before you rely on them.</p>
+<p>So the upgrade path has two steps, and only one of them shows up in a version report. The second step is a file edit that a busy team skips on a Friday, especially when the ticket says &quot;upgrade to 8.1.2&quot; and the upgrade succeeds.</p>
+<figure class="article-figure" style="margin:1.5em 0;overflow-x:auto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1054" width="100%" role="img" aria-label="Figure 1 — the upgrade that leaves the door open (author-drawn)" style="max-width:760px;height:auto;display:block;border-radius:16px" font-family="Inter,system-ui,sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2dd4bf"/></marker><marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f87171"/></marker></defs><rect width="760" height="1054" rx="16" fill="#0b1219"/><text x="32" y="44" font-size="20" font-weight="700" fill="#dbe5ec">Figure 1 — the upgrade that leaves the door open (author-drawn)</text><rect x="40" y="76" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="108" font-size="17" font-weight="600" fill="#dbe5ec">KEV added 4 Dec 2026</text><text x="60" y="132" font-size="13.5" fill="#8fa3b0">CVE-2026-80325 / -80326, due 7 Dec</text><line x1="220.0" y1="150" x2="220.0" y2="184" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="190" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="222" font-size="17" font-weight="600" fill="#dbe5ec">Team upgrades PingIDM</text><text x="60" y="246" font-size="13.5" fill="#8fa3b0">to a fixed version</text><line x1="220.0" y1="264" x2="220.0" y2="298" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="304" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="336" font-size="17" font-weight="600" fill="#dbe5ec">Config step skipped or reused</text><text x="60" y="360" font-size="13.5" fill="#8fa3b0">upgrade carries old access rules forward</text><line x1="220.0" y1="378" x2="220.0" y2="412" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="418" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="450" font-size="17" font-weight="600" fill="#dbe5ec">Old access rules still live</text><text x="60" y="474" font-size="13.5" fill="#8fa3b0">non-admin role keeps the privileged path</text><line x1="220.0" y1="492" x2="220.0" y2="526" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="532" width="360" height="74" rx="12" fill="#111c26" stroke="#2dd4bf" stroke-width="1.5"/><text x="60" y="564" font-size="17" font-weight="600" fill="#dbe5ec">Version scan reports green</text><text x="60" y="588" font-size="13.5" fill="#8fa3b0">asset marked patched and closed</text><line x1="220.0" y1="606" x2="220.0" y2="640" stroke="#2dd4bf" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="646" width="360" height="74" rx="12" fill="#111c26" stroke="#f87171" stroke-width="1.5"/><text x="60" y="678" font-size="17" font-weight="600" fill="#dbe5ec">Exploitable path still open</text><text x="60" y="702" font-size="13.5" fill="#8fa3b0">script-execution path still reachable</text><line x1="220.0" y1="720" x2="220.0" y2="754" stroke="#f87171" stroke-width="2" marker-end="url(#a)"/><rect x="40" y="760" width="680" height="264" rx="14" fill="none" stroke="#f87171" stroke-dasharray="6 6"/><text x="60" y="792" font-size="14" font-weight="600" fill="#f87171">THE TRAP REPEATS EVERY MAINTENANCE WINDOW</text><circle cx="78" cy="826" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="831" font-size="13" text-anchor="middle" fill="#dbe5ec">1</text><text x="106" y="831" font-size="15" fill="#dbe5ec">Upgrade binary</text><circle cx="78" cy="878" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="883" font-size="13" text-anchor="middle" fill="#dbe5ec">2</text><text x="106" y="883" font-size="15" fill="#dbe5ec">Skip or reuse old access config</text><circle cx="78" cy="930" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="935" font-size="13" text-anchor="middle" fill="#dbe5ec">3</text><text x="106" y="935" font-size="15" fill="#dbe5ec">Scan reports green</text><circle cx="78" cy="982" r="14" fill="#111c26" stroke="#f87171"/><text x="78" y="987" font-size="13" text-anchor="middle" fill="#dbe5ec">4</text><text x="106" y="987" font-size="15" fill="#dbe5ec">Asset stays exploitable</text><path d="M690 982 C712 982 712 826 692 826" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#r)"/></svg></figure>
+<h2>Why the scan lies</h2>
+<p>A vulnerability scanner answers one question: which version is installed. That is a useful question and it is the wrong one here. The scanner has no view of the access configuration, no view of which roles hold privileged access, and no way to know that the deployment carried its old rules through the upgrade. It will mark the asset remediated and close the ticket. The KEV entry will look satisfied. The exploitable path will still be there.</p>
+<p>The same failure mode applies to any fix that ships as an upgrade plus a configuration change, and the failure is silent by design. The version number is the only artifact the tooling can see, so the version number becomes the evidence, and the evidence is incomplete.</p>
+<p>The counter-argument is fair: a competent change process should capture configuration changes, and the vendor documented the step. I would push back on the word &quot;should&quot;. The step is documented in release notes and in a support advisory that sits behind a customer login [3][5]. The person applying the patch is often not the person who owns the access model. The ticket is scoped to a version. The configuration change is a second, unowned task that nobody wrote down.</p>
+<h2>What to do differently</h2>
+<p>Closure needs a configuration assertion as well as a version match. A version string only tells you where you started. For any KEV whose vendor fix includes a configuration change, the evidence that closes the ticket should be a diff of the relevant configuration file plus a negative test that proves the old path is closed.</p>
+<p>For this specific pair, the questions I would put to the team are concrete. Which PingIDM or ForgeRock IDM instances do we run, including test and staging, and what version is each one on? For every instance we upgraded, did we carry the old access configuration forward, and if so, does any privileged rule still apply to a non-administrative role? Which roles hold that access, and did that set change recently? And for CVE-2026-80326, which names no fixed version in the public record, what did the vendor tell us directly [2][5]?</p>
+<p>That last question matters. The public CVE record for CVE-2026-80326 names no fixed version, and the affected ranges end at 8.1.1, 8.0.2 and 7.5.3, which points at the same three releases, but the record does not say so [2][5]. Confirm it with Ping rather than inferring it.</p>
+<p>Then there is the forensic half. (Sourcing caveat: the directive number, issue date and tier stated next are unverified here, because no tool reached CISA&#x27;s text; confirm them against CISA before relying on them.) CISA flagged both entries for forensic triage under BOD 26-04, the directive issued in June 2026 that replaced BOD 22-01 and BOD 19-02 and ties remediation timelines to exposure, KEV status, automatability and technical impact [3][6]. Its most urgent tier pairs a three-day deadline with mandatory triage to determine whether the asset was compromised before the fix landed [3]. Patching alone does not satisfy that. If you upgraded and moved on, you have closed the future and left the past open.</p>
+<p>The uncomfortable part is that no indicators were published. CISA and the public reporting name no victims and no attribution, and no indicators have been released [3][5]. That means you cannot wait for a feed to tell you whether you were hit. You have to read your own audit trail: accounts created recently, unexpected changes to roles and managed object records, scripts or configuration changes nobody on the team made [5].</p>
+<p>Most patch programs measure time to remediate against a version baseline. That metric would have scored this fix as a success on day one. A better one is the share of KEV closures backed by configuration evidence rather than a version string. If that number is low, your patch program is measuring the wrong artifact, and you will not find out until someone else does.</p>
+<p>The identity server is the wrong place to learn this lesson late. It is the system that decides who exists and what they can reach. When its fix is half code and half configuration, the half you cannot scan is the half that matters.</p>
+  </article>
+  <section class="sources">
+    <h2>// SOURCES</h2>
+    <ul>
+      <li><a href="https://www.cve.org/CVERecord?id=CVE-2026-80325" target="_blank" rel="noopener">CVE Record: CVE-2026-80325</a> · CVE Program (MITRE)</li>
+      <li><a href="https://www.cve.org/CVERecord?id=CVE-2026-80326" target="_blank" rel="noopener">CVE Record: CVE-2026-80326</a> · CVE Program (MITRE)</li>
+      <li><a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-pingidm-cve-2026-80325-identity-governance/" target="_blank" rel="noopener">PingIDM Under Active Exploitation: Identity Governance as Attack Path</a> · Cloud Security Alliance</li>
+      <li><a href="https://app.opencve.io/cve/CVE-2026-80325" target="_blank" rel="noopener">CVE-2026-80325 - Vulnerability Details</a> · OpenCVE</li>
+      <li><a href="https://dugganusa.com/post/pingidm-cve-2026-80325-and-cve-2026-80326-hit-cisa-kev-friday-with-a-monday-deadline-upgrade-to-8-1" target="_blank" rel="noopener">PingIDM CVE-2026-80325 and CVE-2026-80326 Hit CISA KEV Friday With a Monday Deadline</a> · DugganUSA</li>
+      <li><a href="https://ismalicious.com/cve/kev/2026-12" target="_blank" rel="noopener">CISA KEV Additions in December 2026</a> · isMalicious</li>
+    </ul>
+  </section>
+  <a class="back-link" href="./">&larr; all articles</a>
+</main>
+
+<footer class="site">
+  <div class="wrap foot">
+    <div>© <span id="year"></span> Hani Alsulami — SOC Manager, Cyber Defense</div>
+    <div class="mono">build: v2.0 · status: <span style="color:var(--mint)">online</span></div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+<script src="../assets/site.js"></script>
+<script src="../assets/articles-ar.js"></script>
+</body>
+</html>
