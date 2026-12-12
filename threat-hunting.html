@@ -204,6 +204,35 @@
   <div class="hunt-list" id="huntRecipes">
 
     <div class="hunt" data-reveal>
+      <div class="tid">T1219<span class="sub">Remote Access Tools</span></div>
+      <div>
+        <h3>Unexpected NetLock RMM execution</h3>
+        <div class="field"><b>Hypothesis</b>Look for NetLock executables launched on Windows endpoints where this remote management agent is unexpected.</div>
+        <div class="field"><b>Data source</b>Windows process creation telemetry in Elastic. Confirm that process.pe.product or process.pe.original_file_name is populated in your integration.</div>
+        <details class="elastic-query"><summary>EQL query</summary><pre><code>process where host.os.type == "windows" and event.type == "start" and
+  (process.pe.product : "*netlock*" or
+   process.pe.original_file_name : "*netlock*")</code></pre></details>
+        <div class="field"><b>Triage</b>Compare the binary signer, installation path, parent process and host against approved remote support deployments. A NetLock match alone does not establish compromise or attribution.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/12/425-volant-manticore-experimenting-with.html">Know Your Adversary</a> · <time datetime="2026-12-05">2026-12-05</time></div>
+      </div>
+    </div>
+
+    <div class="hunt" data-reveal>
+      <div class="tid">T1059.001 · T1539<span class="sub">PowerShell · Steal Web Session Cookie</span></div>
+      <div>
+        <h3>Unexpected OpenCode execution from PowerShell</h3>
+        <div class="field"><b>Hypothesis</b>Look for OpenCode launched by PowerShell on Windows. Correlate with endpoint telemetry for unexpected access to browser cookie databases where file-read auditing is available.</div>
+        <div class="field"><b>Data source</b>Windows process creation logs with ECS process.name and process.parent.name. Confirm the correct index and field coverage in Elastic before running.</div>
+        <details class="elastic-query"><summary>EQL query</summary><pre><code>process where host.os.type == "windows" and event.type == "start" and
+  process.name : ("opencode", "opencode.exe") and
+  process.parent.name : ("powershell.exe", "pwsh.exe")</code></pre></details>
+        <div class="field"><b>Triage</b>Check whether the host and account normally run coding tools. Review the parent command, signer and timeline. The process match is an investigation lead; evidence of cookie access is required to assess session theft.</div>
+        <div class="field"><b>Source</b><a href="https://www.knowyouradversary.ru/2026/12/426-threat-actors-abuse-legitimate-ai.html">Know Your Adversary</a> · <time datetime="2026-12-11">2026-12-11</time></div>
+      </div>
+    </div>
+
+
+    <div class="hunt" data-reveal>
       <div class="tid">T1583.006<span class="sub">Web Services</span></div>
       <div>
         <h3>Power BI links in phishing delivery</h3>
